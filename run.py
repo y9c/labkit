@@ -1,3 +1,10 @@
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+#
+# Copyright © 2023 Ye Chang yech1990@gmail.com
+# Distributed under terms of the GNU license.
+
+
 import re
 import sys
 
@@ -6,6 +13,7 @@ import PyPDF2
 
 
 def parse_5200(content):
+    content = content.lstrip()
     if content.startswith("Sample:"):
         p1 = r"Sample: (.*?)\n"
         m1 = re.search(p1, content)
@@ -78,13 +86,17 @@ def parse_qc_pdf(pdf_file):
         if n:
             info[n] = d
 
-    pd.DataFrame.from_dict(info, orient="index").rename_axis(
-        "sample", axis="index"
-    ).reset_index().to_csv(sys.stdout, sep="\t", index=False)
+    return (
+        pd.DataFrame.from_dict(info, orient="index")
+        .rename_axis("sample", axis="index")
+        .reset_index()
+    )
 
 
 if __name__ == "__main__":
-    pdf_file = sys.argv[1]
+    pdf_files = sys.argv[1:]
     # pdf_file = "./test/230412-LIU-12s-(1 of 2)_High Sensitivity DNA Assay_DE34903232_2023-04-12_13-10-03.pdf"
     # pdf_file = "./test/230324_He-Wang_17s_QC_only_A.pdf"
-    parse_qc_pdf(pdf_file)
+    df = pd.concat([parse_qc_pdf(f) for f in pdf_files])
+    if df.shape[0] > 0:
+        df.to_csv(sys.stdout, sep="\t", index=False)
