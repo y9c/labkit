@@ -43,20 +43,34 @@ def parse_2100(content):
     m1 = re.search(p1, content)
     p2 = r"Smear Analysis (\d*\.*\d+) bp to (\d*\.*\d+) bp (\d*\.*\d+) ng/ul (\d*\.*\d+) %Total (\d*\.*\d+) nmole/L (\d*\.*\d+) Avg. Size \(bp\)"
     m2 = re.search(p2, content)
+    if m2:
+        counts = [
+            int(m2.group(1)),
+            int(m2.group(2)),
+            int(m2.group(6)),
+            float(m2.group(4)),
+            float(m2.group(3)),
+            float(m2.group(5)),
+        ]
+    else:
+        p2 = re.compile(
+            r"Conc.\n\[pg/µl\]Molarity\n\[pmol/l\]Co\nlor\n(\S+)\s(\S+)\s(\S+)\s(\S+)\s(\S+)\s(\S+)\s(\S+)\s(.*?)\n",
+            re.MULTILINE,
+        )
+        m2 = re.search(p2, content)
+        if m2:
+            counts = [
+                int(m2.group(1).replace(",", "")),
+                int(m2.group(2).replace(",", "")),
+                int(m2.group(5).replace(",", "")),
+                float(m2.group(4).replace(",", "")),
+                round(float(m2.group(7).replace(",", "")) / 1000, 6),
+                round(float(m2.group(8).replace(",", "")) / 1000, 6),
+            ]
     if m1 and m2:
         n = m1.group(1)
         d = dict(
-            zip(
-                ["start", "end", "average", "percent", "ng/ul", "nM"],
-                [
-                    int(m2.group(1)),
-                    int(m2.group(2)),
-                    int(m2.group(6)),
-                    float(m2.group(4)),
-                    float(m2.group(3)),
-                    float(m2.group(5)),
-                ],
-            )
+            zip(["start", "end", "average", "percent", "ng/ul", "nM"], counts)
         )
         return n, d
     return "", {}
@@ -69,6 +83,10 @@ def parse_qc_pdf(pdf_file):
     if "5200 Fragment Analyzer" in content:
         instrument = "5200"
     elif "5300 Fragment Analyzer" in content:
+        instrument = "5300"
+    elif "Device Serial #: 3563" in content:
+        instrument = "5300"
+    elif "Device Serial #: MY" in content:
         instrument = "5300"
     elif "G2938C" in content:
         instrument = "2100"
@@ -86,17 +104,25 @@ def parse_qc_pdf(pdf_file):
         if n:
             info[n] = d
 
-    return (
-        pd.DataFrame.from_dict(info, orient="index")
-        .rename_axis("sample", axis="index")
-        .reset_index()
-    )
+    transposed_dict = {}
+    for outer_key, inner_dict in info.items():
+        for inner_key, value in inner_dict.items():
+            transposed_dict.setdefault(inner_key, {})[outer_key] = value
+
+    return transposed_dict
 
 
 if __name__ == "__main__":
     pdf_files = sys.argv[1:]
-    # pdf_file = "./test/230412-LIU-12s-(1 of 2)_High Sensitivity DNA Assay_DE34903232_2023-04-12_13-10-03.pdf"
-    # pdf_file = "./test/230324_He-Wang_17s_QC_only_A.pdf"
-    df = pd.concat([parse_qc_pdf(f) for f in pdf_files])
+    dfs = []
+    for f in pdf_files:
+        info = parse_qc_pdf(f)
+        df = (
+            pd.DataFrame.from_dict(info, orient="index")
+            .rename_axis("sample", axis="index")
+            .reset_index()
+        )
+        dfs.append(df)
+    df = pd.concat(dfs)
     if df.shape[0] > 0:
         df.to_csv(sys.stdout, sep="\t", index=False)
