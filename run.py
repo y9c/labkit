@@ -5,10 +5,12 @@
 # Distributed under terms of the GNU license.
 
 
+import io
 import re
 import sys
 
 import pypdf
+from PIL import Image
 
 
 def parse_5200(content):
@@ -109,6 +111,25 @@ def parse_qc_pdf(pdf_file):
             transposed_dict.setdefault(inner_key, {})[outer_key] = value
 
     return transposed_dict
+
+
+def extract_img_pdf(pdf_file):
+    reader = pypdf.PdfReader(pdf_file)
+
+    for i in range(1, len(reader.pages)):
+        page = reader.pages[i]
+        content = page.extract_text()
+        m = re.search(r"Sample: (.*?)\n", content)
+        if m:
+            m = m.group(1)
+        if m:
+            for image_file_object in page.images:
+                print(image_file_object.name)
+                if image_file_object.name[
+                    :2
+                ].upper() == "IM" and image_file_object.name.endswith("png"):
+                    pil_image = Image.open(io.BytesIO(image_file_object.data))
+                    yield m, pil_image
 
 
 if __name__ == "__main__":
