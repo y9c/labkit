@@ -8,7 +8,6 @@
 import re
 import sys
 
-import pandas as pd
 import PyPDF2
 
 
@@ -114,6 +113,8 @@ def parse_qc_pdf(pdf_file):
 
 if __name__ == "__main__":
     pdf_files = sys.argv[1:]
+    import pandas as pd
+
     dfs = []
     for f in pdf_files:
         info = parse_qc_pdf(f)

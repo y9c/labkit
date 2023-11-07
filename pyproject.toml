@@ -1,0 +1,16 @@
+[tool.poetry]
+name = "reportqc"
+version = "0.0.1"
+description = ""
+authors = ["Chang Ye <yech1990@gmail.com>"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.10"
+PyPDF2 = "^3.0.1"
+pandas = "^2.1.2"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
