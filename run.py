@@ -8,7 +8,8 @@
 import re
 import sys
 
-import PyPDF2
+import pypdf
+
 
 
 def parse_5200(content):
@@ -77,7 +78,7 @@ def parse_2100(content):
 
 def parse_qc_pdf(pdf_file):
     info = {}
-    reader = PyPDF2.PdfReader(pdf_file)
+    reader = pypdf.PdfReader(pdf_file)
     content = reader.pages[0].extract_text()
     if "5200 Fragment Analyzer" in content:
         instrument = "5200"

@@ -6,7 +6,8 @@ authors = ["Chang Ye <yech1990@gmail.com>"]
 readme = "README.md"
 
 [tool.poetry.dependencies]
-PyPDF2 = "^3.0.1"
+python = ">=3.10,<3.13"
+pypdf = "^3.17.0"
 pandas = "^2.1.2"
 
 
