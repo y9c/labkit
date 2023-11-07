@@ -24,3 +24,11 @@ if uploaded_file is not None:
         st.dataframe(info)
     except Exception as e:
         st.error(f"An error occurred while parsing the PDF: {e}")
+
+hide_streamlit_style = """
+            <style>
+            [data-testid="stToolbar"] {visibility: hidden !important;}
+            footer {visibility: hidden !important;}
+            </style>
+            """
+st.markdown(hide_streamlit_style, unsafe_allow_html=True)
