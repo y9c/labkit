@@ -11,7 +11,6 @@ import sys
 import pypdf
 
 
-
 def parse_5200(content):
     content = content.lstrip()
     if content.startswith("Sample:"):
@@ -120,7 +119,7 @@ if __name__ == "__main__":
     for f in pdf_files:
         info = parse_qc_pdf(f)
         df = (
-            pd.DataFrame.from_dict(info, orient="index")
+            pd.DataFrame.from_dict(info)
             .rename_axis("sample", axis="index")
             .reset_index()
         )
