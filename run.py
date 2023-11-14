@@ -132,19 +132,17 @@ def extract_img_pdf(pdf_file):
                     yield m, pil_image
 
 
+def parse_multi_pdf(pdf_files):
+    info = parse_qc_pdf(pdf_files[0])
+    if len(pdf_files) >= 2:
+        for f in pdf_files[1:]:
+            for k, v in parse_qc_pdf(f).items():
+                info[k].update(v)
+    return info
+
+
 if __name__ == "__main__":
     pdf_files = sys.argv[1:]
-    import pandas as pd
-
-    dfs = []
-    for f in pdf_files:
-        info = parse_qc_pdf(f)
-        df = (
-            pd.DataFrame.from_dict(info)
-            .rename_axis("sample", axis="index")
-            .reset_index()
-        )
-        dfs.append(df)
-    df = pd.concat(dfs)
+    df = parse_multi_pdf(pdf_files)
     if df.shape[0] > 0:
         df.to_csv(sys.stdout, sep="\t", index=False)
