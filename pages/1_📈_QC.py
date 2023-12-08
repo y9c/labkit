@@ -8,19 +8,19 @@
 from itertools import cycle
 
 import streamlit as st
-
-from run import extract_img_pdf, parse_multi_pdf
+from utils.qc import extract_img_pdf, parse_multi_pdf
 
 # Streamlit app layout
-st.title("PDF Quality Control Data Parser")
+st.title("QC parser (.pdf)")
 
 
 # File uploader widget
 uploaded_files = st.file_uploader(
     "Choose a PDF file", accept_multiple_files=True, type="pdf"
 )
-if len(uploaded_files) > 0:
+if uploaded_files is not None and len(uploaded_files) > 0:
     # Parse the PDF
+    info = parse_multi_pdf(uploaded_files)
     try:
         info = parse_multi_pdf(uploaded_files)
         # Display the table
@@ -43,10 +43,10 @@ if len(uploaded_files) > 0:
     except Exception as e:
         st.error(f"An error occurred while parsing the PDF: {e}")
 
-hide_streamlit_style = """
-            <style>
-            [data-testid="stToolbar"] {visibility: hidden !important;}
-            footer {visibility: hidden !important;}
-            </style>
-            """
-st.markdown(hide_streamlit_style, unsafe_allow_html=True)
+# hide_streamlit_style = """
+#             <style>
+#             [data-testid="stToolbar"] {visibility: hidden !important;}
+#             footer {visibility: hidden !important;}
+#             </style>
+#             """
+# st.markdown(hide_streamlit_style, unsafe_allow_html=True)

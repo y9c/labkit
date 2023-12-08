@@ -78,6 +78,7 @@ def parse_2100(content):
 
 
 def parse_qc_pdf(pdf_file):
+    print(".......... start")
     info = {}
     reader = pypdf.PdfReader(pdf_file)
     content = reader.pages[0].extract_text()
@@ -92,7 +93,8 @@ def parse_qc_pdf(pdf_file):
     elif "G2938C" in content:
         instrument = "2100"
     else:
-        sys.exit("Unknown instrument")
+        instrument = "5300"
+        # sys.exit("Unknown instrument")
 
     for i in range(1, len(reader.pages)):
         content = reader.pages[i].extract_text()
