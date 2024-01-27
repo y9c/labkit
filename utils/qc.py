@@ -11,7 +11,15 @@ import sys
 
 import numpy as np
 import pypdf
-from PIL import Image, ImageEnhance, ImageOps
+from PIL import Image, ImageEnhance
+
+
+def search_patterns(string, patterns):
+    for i, pattern in enumerate(patterns):
+        m = re.search(pattern, string)
+        if m:
+            return m, i
+    return None, None
 
 
 def parse_5200(content):
@@ -41,46 +49,62 @@ def parse_5200(content):
 
 
 def parse_2100(content):
-    p1 = r"(?:Region|Fragment) table for sample \d+  :  (\S+)\n"
-    m1 = re.search(p1, content)
-    if not m1:
-        p1 = r"Overall Results for sample \d+  :  (\S+)\n"
-        m1 = re.search(p1, content)
+    m1, _ = search_patterns(
+        content,
+        [
+            r"(?:Region|Fragment) table for sample \d+  :  (?P<name>\S+)\n",
+            r"Overall Results for sample \d+  :  (?P<name>\S+)\n",
+        ],
+    )
 
-    p2 = r"Smear Analysis (\d*\.*\d+) bp to (\d*\.*\d+) bp (\d*\.*\d+) ng/ul (\d*\.*\d+) %Total (\d*\.*\d+) nmole/L (\d*\.*\d+) Avg. Size \(bp\)"
-    m2 = re.search(p2, content)
+    m2, i = search_patterns(
+        content,
+        [
+            r"Smear Analysis (?P<start>\d*\.*\d+) bp to (?P<end>\d*\.*\d+) bp (?P<ngul>\d*\.*\d+) ng/ul (?P<percent>\d*\.*\d+) %Total (?P<nm>\d*\.*\d+) nmole/L (?P<avg>\d*\.*\d+) Avg. Size \(bp\)",
+            re.compile(
+                r"Conc.\n\[pg/µl\]Molarity\n\[pmol/l\]Co\nlor\n(?P<start>\S+)\s(?P<end>\S+)\s(?:\S+)\s(?P<percent>\S+)\s(?P<avg>\S+)\s(?:\S+)\s(?P<ngul>\S+)\s(?P<nm>.*?)\n",
+                re.MULTILINE,
+            ),
+            r"RNA Concentration: (?P<ngul>\d*\.*\d+) ng/µl",
+        ],
+    )
+
     if m2:
-        counts = [
-            int(m2.group(1)),
-            int(m2.group(2)),
-            int(m2.group(6)),
-            float(m2.group(4)),
-            float(m2.group(3)),
-            float(m2.group(5)),
-        ]
-    else:
-        p2 = re.compile(
-            r"Conc.\n\[pg/µl\]Molarity\n\[pmol/l\]Co\nlor\n(\S+)\s(\S+)\s(\S+)\s(\S+)\s(\S+)\s(\S+)\s(\S+)\s(.*?)\n",
-            re.MULTILINE,
-        )
-        m2 = re.search(p2, content)
-        if m2:
+        if i == 0:
             counts = [
-                int(m2.group(1).replace(",", "")),
-                int(m2.group(2).replace(",", "")),
-                int(m2.group(5).replace(",", "")),
-                float(m2.group(4).replace(",", "")),
-                round(float(m2.group(7).replace(",", "")) / 1000, 6),
-                round(float(m2.group(8).replace(",", "")) / 1000, 6),
+                int(m2.group("start").replace(",", "")),
+                int(m2.group("end").replace(",", "")),
+                int(m2.group("avg").replace(",", "")),
+                float(m2.group("percent").replace(",", "")),
+                round(float(m2.group("ngul").replace(",", "")), 6),
+                round(float(m2.group("nm").replace(",", "")), 6),
             ]
-    if not m2:
+        elif i == 1:
+            counts = [
+                int(m2.group("start").replace(",", "")),
+                int(m2.group("end").replace(",", "")),
+                int(m2.group("avg").replace(",", "")),
+                float(m2.group("percent").replace(",", "")),
+                round(float(m2.group("ngul").replace(",", "")) / 1000, 6),
+                round(float(m2.group("nm").replace(",", "")) / 1000, 6),
+            ]
+        else:
+            counts = [
+                None,
+                None,
+                None,
+                None,
+                round(float(m2.group("ngul").replace(",", "")), 6),
+                None,
+            ]
+    else:
         counts = [None, None, None, None, None, None]
-    if m1 and counts:
-        n = m1.group(1)
-        d = dict(
+
+    if m1:
+        name = m1.group("name")
+        return name, dict(
             zip(["start", "end", "average", "percent", "ng/ul", "nM"], counts)
         )
-        return n, d
     return "", {}
 
 
