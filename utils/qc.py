@@ -65,8 +65,8 @@ def parse_2100(content):
                 r"Conc.\n\[pg/µl\]Molarity\n\[pmol/l\]Co\nlor\n(?P<start>\S+)\s(?P<end>\S+)\s(?:\S+)\s(?P<percent>\S+)\s(?P<avg>\S+)\s(?:\S+)\s(?P<ngul>\S+)\s(?P<nm>.*?)\n",
                 re.MULTILINE,
             ),
-            r"RNA Concentration: (?P<ngul>\d*\.*\d+) ng/µl",
-            r"RNA Concentration: (?P<ngul>\d*\.*\d+) pg/µl",
+            r"RNA Concentration: (?P<ngul>[0-9][0-9,.]+) ng/µl",
+            r"RNA Concentration: (?P<ngul>[0-9][0-9,.]+) pg/µl",
         ],
     )
 
