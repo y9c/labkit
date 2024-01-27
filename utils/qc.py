@@ -66,6 +66,7 @@ def parse_2100(content):
                 re.MULTILINE,
             ),
             r"RNA Concentration: (?P<ngul>\d*\.*\d+) ng/µl",
+            r"RNA Concentration: (?P<ngul>\d*\.*\d+) pg/µl",
         ],
     )
 
@@ -88,13 +89,22 @@ def parse_2100(content):
                 round(float(m2.group("ngul").replace(",", "")) / 1000, 6),
                 round(float(m2.group("nm").replace(",", "")) / 1000, 6),
             ]
-        else:
+        elif i == 2:
             counts = [
                 None,
                 None,
                 None,
                 None,
                 round(float(m2.group("ngul").replace(",", "")), 6),
+                None,
+            ]
+        elif i == 3:
+            counts = [
+                None,
+                None,
+                None,
+                None,
+                round(float(m2.group("ngul").replace(",", "")) / 1000, 6),
                 None,
             ]
     else:
