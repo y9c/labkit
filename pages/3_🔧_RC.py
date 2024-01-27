@@ -8,6 +8,8 @@
 
 import streamlit as st
 
+st.set_page_config(layout="wide")
+
 if "df" not in st.session_state:
     st.session_state.df = {
         "Input": [""],

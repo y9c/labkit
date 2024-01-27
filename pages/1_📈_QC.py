@@ -11,6 +11,7 @@ import streamlit as st
 from utils.qc import extract_img_pdf, parse_multi_pdf
 
 # Streamlit app layout
+st.set_page_config(layout="wide")
 st.title("QC parser (.pdf)")
 
 
@@ -28,15 +29,26 @@ if uploaded_files is not None and len(uploaded_files) > 0:
         st.write("Parsed Table:")
         st.dataframe(
             info,
-            use_container_width=True,
+            use_container_width=False,
             height=(len(samples) + 1) * 35 + 3,
         )
 
+        n_cols = st.number_input(
+            "How many images per row?",
+            value=3,
+            min_value=1,
+            max_value=4,
+            step=1,
+        )
+
+        dm = st.checkbox("Dark Mode", value=True)
         if st.button("Extract Images"):
             st.write("Parsed Images:")
-            cols = cycle(st.columns(3))
+            cols = cycle(st.columns(int(n_cols)))
             for f in uploaded_files:
-                for n, img in extract_img_pdf(f):
+                for n, img in extract_img_pdf(
+                    f, mode="Dark" if dm else "Light"
+                ):
                     if n in samples:
                         next(cols).image(img, use_column_width=True, caption=n)
 

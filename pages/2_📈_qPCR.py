@@ -17,6 +17,7 @@ import streamlit as st
 from utils.lc96 import export_amp, export_cq, export_melt, extract_run
 
 # Streamlit app layout
+st.set_page_config(layout="wide")
 st.title("qPCR parser (.lc96p)")
 
 

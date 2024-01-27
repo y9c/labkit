@@ -9,8 +9,9 @@ import io
 import re
 import sys
 
+import numpy as np
 import pypdf
-from PIL import Image
+from PIL import Image, ImageEnhance, ImageOps
 
 
 def parse_5200(content):
@@ -40,8 +41,12 @@ def parse_5200(content):
 
 
 def parse_2100(content):
-    p1 = r"Region table for sample \d+  :  (\S+)\n"
+    p1 = r"(?:Region|Fragment) table for sample \d+  :  (\S+)\n"
     m1 = re.search(p1, content)
+    if not m1:
+        p1 = r"Overall Results for sample \d+  :  (\S+)\n"
+        m1 = re.search(p1, content)
+
     p2 = r"Smear Analysis (\d*\.*\d+) bp to (\d*\.*\d+) bp (\d*\.*\d+) ng/ul (\d*\.*\d+) %Total (\d*\.*\d+) nmole/L (\d*\.*\d+) Avg. Size \(bp\)"
     m2 = re.search(p2, content)
     if m2:
@@ -68,7 +73,9 @@ def parse_2100(content):
                 round(float(m2.group(7).replace(",", "")) / 1000, 6),
                 round(float(m2.group(8).replace(",", "")) / 1000, 6),
             ]
-    if m1 and m2:
+    if not m2:
+        counts = [None, None, None, None, None, None]
+    if m1 and counts:
         n = m1.group(1)
         d = dict(
             zip(["start", "end", "average", "percent", "ng/ul", "nM"], counts)
@@ -78,7 +85,6 @@ def parse_2100(content):
 
 
 def parse_qc_pdf(pdf_file):
-    print(".......... start")
     info = {}
     reader = pypdf.PdfReader(pdf_file)
     content = reader.pages[0].extract_text()
@@ -91,6 +97,8 @@ def parse_qc_pdf(pdf_file):
     elif "Device Serial #: MY" in content:
         instrument = "5300"
     elif "G2938C" in content:
+        instrument = "2100"
+    elif "2100 Expert" in content:
         instrument = "2100"
     else:
         instrument = "5300"
@@ -115,23 +123,42 @@ def parse_qc_pdf(pdf_file):
     return transposed_dict
 
 
-def extract_img_pdf(pdf_file):
+def white_to_transparency_gradient(img, mode="Light"):
+    x = np.asarray(img.convert("RGBA")).copy()
+    x[:, :, 3] = (255 - x[:, :, :3].mean(axis=2)).astype(np.uint8)
+    if mode == "Dark":
+        # invert the image
+        x[:, :, :3] = 255 - x[:, :, :3]
+    image = Image.fromarray(x)
+    # Enhance contrast
+    enhancer = ImageEnhance.Contrast(image)
+    image = enhancer.enhance(1.5)
+    # Enhance brightness
+    enhancer = ImageEnhance.Brightness(image)
+    image = enhancer.enhance(4)
+    return image
+
+
+def extract_img_pdf(pdf_file, mode="Light"):
     reader = pypdf.PdfReader(pdf_file)
 
     for i in range(1, len(reader.pages)):
         page = reader.pages[i]
         content = page.extract_text()
-        m = re.search(r"Sample: (.*?)\n", content)
+        m = re.search(
+            r"(?:Sample|Overall Results for sample \d+\s+):\s+(.*?)\n", content
+        )
         if m:
             m = m.group(1)
         if m:
             for image_file_object in page.images:
-                print(image_file_object.name)
-                if image_file_object.name[
-                    :2
-                ].upper() == "IM" and image_file_object.name.endswith("png"):
+                if image_file_object.name[:2].upper() == "IM" and (
+                    image_file_object.name.endswith("png")
+                    or image_file_object.name.endswith("jpg")
+                ):
                     pil_image = Image.open(io.BytesIO(image_file_object.data))
-                    yield m, pil_image
+                    yield m, white_to_transparency_gradient(pil_image, mode)
+                    break
 
 
 def parse_multi_pdf(pdf_files):
@@ -145,6 +172,5 @@ def parse_multi_pdf(pdf_files):
 
 if __name__ == "__main__":
     pdf_files = sys.argv[1:]
-    df = parse_multi_pdf(pdf_files)
-    if df.shape[0] > 0:
-        df.to_csv(sys.stdout, sep="\t", index=False)
+    info = parse_multi_pdf(pdf_files)
+    print(info)
