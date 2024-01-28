@@ -15,6 +15,7 @@ class MSP:
             raise ValueError("error: mz and intensity must be of equal length")
         self.mz = np.round(np.array(mz), 3)
         self.intensity = np.array(intensity).astype(np.int64)
+        self.peak = None
 
     def __repr__(self):
         # preview the in two lines
@@ -24,7 +25,31 @@ class MSP:
         """
         Return Indices of peaks in x that satisfy all given conditions.
         """
-        return find_peaks(self.mz, self.intensity)[0]
+        if self.peak is None:
+            idx = find_peaks(self.intensity, height=height)[0]
+            self.peak = np.array(list(zip(self.mz[idx], self.intensity[idx])))
+        return self.peak
+
+    def group_peaks(self, dist=5):
+        """
+        group_peaks :: Peaks -> Int -> [Peaks] Returns a group of peaks, each
+        grouped of which is within a distance dist of each other.
+        """
+        if self.peak is None:
+            self.peak = self.call_peaks()
+        # Sort the array along with their original idx
+        sorted_mz_with_idx = [(i, x) for i, (x, _) in enumerate(self.peak)]
+        # Initialize the first group
+        groups = [[sorted_mz_with_idx[0][0]]]
+        # Iterate and group elements
+        for idx, x in sorted_mz_with_idx[1:]:
+            if x - self.peak[groups[-1][-1]][0] <= dist:
+                groups[-1].append(idx)
+            else:
+                # Start a new group
+                groups.append([idx])
+        print([self.peak[g] for g in groups])
+        return [self.peak[g] for g in groups]
 
     def to_dataframe(self):
         """

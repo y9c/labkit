@@ -7,6 +7,7 @@
 
 import tempfile
 
+import numpy as np
 import plotly.express as px
 import streamlit as st
 from utils.ms import read_ms_mzXML, read_ms_txt
@@ -37,11 +38,23 @@ if uploaded_files is not None and len(uploaded_files) > 0:
                 temp_file.write(uploaded_file.getvalue())
                 temp_file_path = temp_file.name
                 if ft == "mzXML":
-                    data = read_ms_mzXML(temp_file_path).to_dataframe()
+                    msp = read_ms_mzXML(temp_file_path)
                 else:
-                    data = read_ms_txt(temp_file_path).to_dataframe()
+                    msp = read_ms_txt(temp_file_path)
+                data = msp.to_dataframe()
                 st.subheader(name_base, divider="rainbow")
                 fig = px.line(data, x="mz", y="intensity")
+                for group in msp.group_peaks():
+                    xs = group[:, 0]
+                    ys = group[:, 1]
+                    idx = np.argmax(ys)
+                    fig.add_annotation(
+                        text=f"({xs[idx]:.2f}, {ys[idx]/1000:.2f}k)",
+                        showarrow=True,
+                        x=xs[idx],
+                        y=ys[idx],
+                        align="left",
+                    )
                 fig.update_layout(
                     clickmode="event+select",
                     legend=dict(
