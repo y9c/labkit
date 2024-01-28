@@ -13,7 +13,6 @@ import tempfile
 import pandas as pd
 import plotly.express as px
 import streamlit as st
-
 from utils.lc96 import export_amp, export_cq, export_melt, extract_run
 
 # Streamlit app layout
@@ -146,7 +145,7 @@ def show_melt_table(melt_table, placeholder):
 
 
 # File uploader widget
-uploaded_file = st.file_uploader("Choose a PDF file", type="lc96p")
+uploaded_file = st.file_uploader("Choose a lc96p file", type="lc96p")
 if uploaded_file is not None:
     with tempfile.NamedTemporaryFile(
         delete=False, suffix=".lc96p"
