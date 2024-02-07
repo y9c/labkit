@@ -27,11 +27,35 @@ if uploaded_files is not None and len(uploaded_files) > 0:
         # Display the table
         samples = info["nM"].keys()
         st.write("Parsed Table:")
-        st.dataframe(
+        # st.dataframe(
+        #     info,
+        #     use_container_width=False,
+        #     height=(len(samples) + 1) * 35 + 3,
+        # )
+
+        info["dillution"] = {k: 1.0 for k in info["nM"]}
+        placeholder = st.empty()
+        edited_df = placeholder.data_editor(
             info,
-            use_container_width=False,
+            use_container_width=True,
             height=(len(samples) + 1) * 35 + 3,
         )
+        # Check if there are changes in the editor
+        if st.button("Update table"):
+            if edited_df is not None:
+                info["dillution"] = edited_df["dillution"]
+                real = {}
+                for k, v in edited_df["dillution"].items():
+                    try:
+                        real[k] = v * edited_df["nM"].get(k, None)
+                    except:
+                        pass
+                info["real nM"] = real
+            edited_df = placeholder.data_editor(
+                info,
+                use_container_width=True,
+                height=(len(samples) + 1) * 35 + 3,
+            )
 
         n_cols = st.number_input(
             "How many images per row?",
