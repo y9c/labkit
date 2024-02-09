@@ -8,6 +8,7 @@
 from itertools import cycle
 
 import streamlit as st
+
 from utils.qc import extract_img_pdf, parse_multi_pdf
 
 # Streamlit app layout
@@ -37,7 +38,7 @@ if uploaded_files is not None and len(uploaded_files) > 0:
         placeholder = st.empty()
         edited_df = placeholder.data_editor(
             info,
-            use_container_width=True,
+            use_container_width=False,
             height=(len(samples) + 1) * 35 + 3,
         )
         # Check if there are changes in the editor
@@ -53,7 +54,7 @@ if uploaded_files is not None and len(uploaded_files) > 0:
                 info["real nM"] = real
             edited_df = placeholder.data_editor(
                 info,
-                use_container_width=True,
+                use_container_width=False,
                 height=(len(samples) + 1) * 35 + 3,
             )
 
