@@ -8,7 +8,6 @@
 from itertools import cycle
 
 import streamlit as st
-
 from utils.qc import extract_img_pdf, parse_multi_pdf
 
 # Streamlit app layout

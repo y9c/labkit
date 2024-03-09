@@ -73,6 +73,9 @@ if uploaded_files is not None and len(uploaded_files) > 0:
                     ),
                     height=550,
                 )
+                fig.update_xaxes(showline=True, linewidth=1, linecolor="black")
+                fig.update_yaxes(showline=True, linewidth=1, linecolor="black")
+
                 st.plotly_chart(fig, use_container_width=True, height=550)
 
     except Exception as e:

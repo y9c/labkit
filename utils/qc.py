@@ -184,15 +184,44 @@ def extract_img_pdf(pdf_file, mode="Light"):
         )
         if m:
             m = m.group(1)
-        if m:
+            output_images = []
             for image_file_object in page.images:
                 if image_file_object.name[:2].upper() == "IM" and (
                     image_file_object.name.endswith("png")
                     or image_file_object.name.endswith("jpg")
                 ):
                     pil_image = Image.open(io.BytesIO(image_file_object.data))
-                    yield m, white_to_transparency_gradient(pil_image, mode)
-                    break
+                    if pil_image.height > 100:
+                        output_images.append(pil_image)
+                        if len(output_images) >= 2:
+                            break
+            if len(output_images) >= 2:
+                image1, image2 = output_images[:2]
+                # Scale the second image to match the height of the first image
+                image2 = image2.resize(
+                    (
+                        int(image2.width * image1.height / image2.height),
+                        image1.height,
+                    ),
+                    Image.Resampling.LANCZOS,
+                )
+                gap_width = 20
+                new_image = Image.new(
+                    "RGBA",
+                    (image1.width + gap_width + image2.width, image1.height),
+                )
+                new_image.paste(image1, (0, 0))
+                new_image.paste(
+                    Image.new(
+                        "RGBA", (gap_width, image1.height), (256, 256, 256, 0)
+                    ),
+                    (image1.width, 0),
+                )
+                new_image.paste(image2, (image1.width + gap_width, 0))
+            else:
+                new_image = output_images[0]
+
+            yield m, white_to_transparency_gradient(new_image, mode)
 
 
 def parse_multi_pdf(pdf_files):
