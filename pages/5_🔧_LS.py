@@ -75,7 +75,7 @@ if total_num is not None and uniq_num is not None:
                 x=x1,
                 y=y1,
                 mode="lines",
-                line=dict(color="black"),
+                line=dict(color="#777"),
                 showlegend=False,
             )
         )
@@ -85,13 +85,13 @@ if total_num is not None and uniq_num is not None:
                 x=x2,
                 y=y2,
                 mode="lines",
-                line=dict(color="black" if xm > N else "white", dash="dash"),
+                line=dict(color="#777" if xm > N else "#EEE", dash="dash"),
                 showlegend=False,
             )
         )
         # Horizontal line at X
         fig.add_hline(
-            y=X, line=dict(color="black", dash="dot", width=0.8), opacity=0.3
+            y=X, line=dict(color="#777", dash="dot", width=0.8), opacity=0.3
         )
         # Scatter points
         fig.add_trace(
@@ -108,7 +108,7 @@ if total_num is not None and uniq_num is not None:
                 x=[xm],
                 y=[p * X],
                 mode="markers",
-                marker=dict(color="white", line=dict(color="black"), size=100),
+                marker=dict(color="white", line=dict(color="#777"), size=100),
                 showlegend=False,
             )
         )
@@ -117,33 +117,21 @@ if total_num is not None and uniq_num is not None:
         fig.add_annotation(
             x=N,
             y=C,
-            text=f"{N:,}→{C:,}",
+            text="# Observed unique reads<br>" + f"{N:,}→{C:,}",
             showarrow=True,
             arrowhead=1,
             opacity=0.6,
-            font=dict(family="sans serif", size=18, color="RebeccaPurple"),
+            font=dict(family="sans serif", size=20, color="RebeccaPurple"),
         )
         fig.add_annotation(
             x=xm,
             y=p * X,
-            text=f"{xm:,.0f}→{p * X:,.0f}",
+            text=f"# Required reads for {p:.0%}<br>"
+            + f"{xm:,.0f}→{p * X:,.0f}",
             showarrow=True,
             arrowhead=1,
             opacity=0.6,
-            font=dict(family="sans serif", size=18, color="crimson"),
-        )
-
-        # Texts
-        fig.add_annotation(
-            xref="paper",
-            x=1,
-            y=0.12,
-            text=f"# Required reads for {p:.0%}"
-            + "<br>"
-            + "# Observed unique reads",
-            showarrow=False,
-            xanchor="right",
-            yanchor="bottom",
+            font=dict(family="sans serif", size=20, color="crimson"),
         )
 
         fig.update_traces(
@@ -166,5 +154,6 @@ if total_num is not None and uniq_num is not None:
                 font_size=22,
                 font_family="Rockwell",
             ),
+            height=666,
         )
-        st.plotly_chart(fig, use_container_width=True, height=1000)
+        st.plotly_chart(fig, use_container_width=True, height=666)
