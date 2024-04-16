@@ -173,8 +173,7 @@ def white_to_transparency_gradient(img, mode="Light"):
     return image
 
 
-def extract_img_pdf(pdf_file, mode="Light", title=False, transparent=True
-                    ):
+def extract_img_pdf(pdf_file, mode="Light", title=False, transparent=True):
     reader = pypdf.PdfReader(pdf_file)
 
     for i in range(1, len(reader.pages)):
