@@ -8,6 +8,7 @@
 from itertools import cycle
 
 import streamlit as st
+
 from utils.qc import extract_img_pdf, parse_multi_pdf
 
 # Streamlit app layout
@@ -65,16 +66,20 @@ if uploaded_files is not None and len(uploaded_files) > 0:
             step=1,
         )
 
-        dm = st.checkbox("Dark Mode", value=True)
+        col1, col2 = st.columns(2)
+        dm = col1.checkbox("Dark Mode", value=True)
+        tl = col2.checkbox("Embed Title", value=False)
         if st.button("Extract Images"):
             st.write("Parsed Images:")
             cols = cycle(st.columns(int(n_cols)))
             for f in uploaded_files:
                 for n, img in extract_img_pdf(
-                    f, mode="Dark" if dm else "Light"
+                    f, mode="Dark" if dm else "Light", title=tl
                 ):
                     if n in samples:
-                        next(cols).image(img, use_column_width=True, caption=n)
+                        next(cols).image(
+                            img, use_column_width=True, caption="" if tl else n
+                        )
 
     except Exception as e:
         st.error(f"An error occurred while parsing the PDF: {e}")

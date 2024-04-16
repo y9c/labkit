@@ -6,12 +6,13 @@
 
 
 import io
+import os
 import re
 import sys
 
 import numpy as np
 import pypdf
-from PIL import Image, ImageEnhance
+from PIL import Image, ImageDraw, ImageEnhance, ImageFont
 
 
 def search_patterns(string, patterns):
@@ -70,6 +71,7 @@ def parse_2100(content):
         ],
     )
 
+    counts = [None, None, None, None, None, None]
     if m2:
         if i == 0:
             counts = [
@@ -107,8 +109,6 @@ def parse_2100(content):
                 round(float(m2.group("ngul").replace(",", "")) / 1000, 6),
                 None,
             ]
-    else:
-        counts = [None, None, None, None, None, None]
 
     if m1:
         name = m1.group("name")
@@ -169,11 +169,11 @@ def white_to_transparency_gradient(img, mode="Light"):
     image = enhancer.enhance(1.5)
     # Enhance brightness
     enhancer = ImageEnhance.Brightness(image)
-    image = enhancer.enhance(4)
+    image = enhancer.enhance(2)
     return image
 
 
-def extract_img_pdf(pdf_file, mode="Light"):
+def extract_img_pdf(pdf_file, mode="Light", title=False):
     reader = pypdf.PdfReader(pdf_file)
 
     for i in range(1, len(reader.pages)):
@@ -212,16 +212,28 @@ def extract_img_pdf(pdf_file, mode="Light"):
                 )
                 new_image.paste(image1, (0, 0))
                 new_image.paste(
-                    Image.new(
-                        "RGBA", (gap_width, image1.height), (256, 256, 256, 0)
-                    ),
+                    Image.new("RGBA", (gap_width, image1.height), (256, 256, 256, 0)),
                     (image1.width, 0),
                 )
                 new_image.paste(image2, (image1.width + gap_width, 0))
             else:
                 new_image = output_images[0]
+            new_image = white_to_transparency_gradient(new_image, mode)
+            if title:
+                ImageDraw.Draw(new_image).text(
+                    (new_image.width / 2, 0),
+                    m,
+                    (119, 119, 119),
+                    anchor="ma",
+                    font=ImageFont.truetype(
+                        os.path.join(
+                            os.path.dirname(__file__), "..", "data", "HelveticaNeue.ttf"
+                        ),
+                        60,
+                    ),
+                )
 
-            yield m, white_to_transparency_gradient(new_image, mode)
+            yield m, new_image
 
 
 def parse_multi_pdf(pdf_files):
