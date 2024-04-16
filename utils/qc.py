@@ -173,7 +173,8 @@ def white_to_transparency_gradient(img, mode="Light"):
     return image
 
 
-def extract_img_pdf(pdf_file, mode="Light", title=False):
+def extract_img_pdf(pdf_file, mode="Light", title=False, transparent=True
+                    ):
     reader = pypdf.PdfReader(pdf_file)
 
     for i in range(1, len(reader.pages)):
@@ -218,7 +219,8 @@ def extract_img_pdf(pdf_file, mode="Light", title=False):
                 new_image.paste(image2, (image1.width + gap_width, 0))
             else:
                 new_image = output_images[0]
-            new_image = white_to_transparency_gradient(new_image, mode)
+            if transparent:
+                new_image = white_to_transparency_gradient(new_image, mode)
             if title:
                 ImageDraw.Draw(new_image).text(
                     (new_image.width / 2, 0),

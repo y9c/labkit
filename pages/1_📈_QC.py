@@ -66,15 +66,17 @@ if uploaded_files is not None and len(uploaded_files) > 0:
             step=1,
         )
 
-        col1, col2 = st.columns(2)
+        col1, col2, col3 = st.columns(3)
         dm = col1.checkbox("Dark Mode", value=True)
         tl = col2.checkbox("Embed Title", value=False)
+        tp = col3.checkbox("Transparent Background", value=True)
+
         if st.button("Extract Images"):
             st.write("Parsed Images:")
             cols = cycle(st.columns(int(n_cols)))
             for f in uploaded_files:
                 for n, img in extract_img_pdf(
-                    f, mode="Dark" if dm else "Light", title=tl
+                    f, mode="Dark" if dm else "Light", title=tl, transparent=tp
                 ):
                     if n in samples:
                         next(cols).image(
