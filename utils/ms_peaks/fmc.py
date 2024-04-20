@@ -98,9 +98,7 @@ def plot_spec(
     annotate=True,
 ):
     if len_peaks(peaks) < 500:
-        return (
-            "`plot_deep_spec` is for original ms data. Use `plot_spec` instead"
-        )
+        return "`plot_deep_spec` is for original ms data. Use `plot_spec` instead"
     mz, intensity = peaks
     plt.figure(figsize=figsize)
     plt.plot(mz, intensity)
@@ -110,9 +108,7 @@ def plot_spec(
     plt.ylabel("Intensity")
     plt.title(fname) if title == None else plt.title(title)
     if annotate:
-        for x, y in zip(
-            get_mz(apex_peaks(peaks)), get_intensity(apex_peaks(peaks))
-        ):
+        for x, y in zip(get_mz(apex_peaks(peaks)), get_intensity(apex_peaks(peaks))):
             plt.annotate(
                 x,
                 xy=(x, y),
@@ -141,9 +137,7 @@ def plot_spike_spec(
     plt.ylabel("Intensity")
     plt.title(fname) if title == None else plt.title(title)
     if annotate:
-        for x, y in zip(
-            get_mz(apex_peaks(peaks)), get_intensity(apex_peaks(peaks))
-        ):
+        for x, y in zip(get_mz(apex_peaks(peaks)), get_intensity(apex_peaks(peaks))):
             plt.annotate(
                 x,
                 xy=(x, y),
@@ -198,18 +192,14 @@ def plot_multiple_specs(
     plt.close(fig)
 
 
-def plot_efficiency(
-    peaks_list, labels_list, fname, champ=None, figsize=(6, 4)
-):
+def plot_efficiency(peaks_list, labels_list, fname, champ=None, figsize=(6, 4)):
     if len(peaks_list) != len(labels_list):
         return "error: The length of 'peaks' and 'labels' must be the same."
     if not champ is None and not champ in labels_list:
         return f"error: champ = {champ} not in {labels_list}"
     if not champ is None:
         idx = (
-            list(range(len(labels_list)))
-            if champ is None
-            else labels_list.index(champ)
+            list(range(len(labels_list))) if champ is None else labels_list.index(champ)
         )
         champ_value = round(efficiency(peaks_list[idx]) * 100, 0)
         labels_list = labels_list[:idx] + labels_list[idx + 1 :]

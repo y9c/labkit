@@ -83,9 +83,7 @@ def show_amp_table(amp_table, placeholder):
         )
         st.plotly_chart(fig, use_container_width=True, height=550)
 
-        fold = st.number_input(
-            "The fold of template used for final PCR?", value=1.00
-        )
+        fold = st.number_input("The fold of template used for final PCR?", value=1.00)
         if st.button("How many PCR cycle do I need?"):
             max_cq_cutoff = 0.2
             df = amp_table.copy()
@@ -110,9 +108,7 @@ def show_amp_table(amp_table, placeholder):
             )
             st.subheader("50% cycles", divider="rainbow")
             st.dataframe(
-                amp50_plate.style.background_gradient(axis=None).format(
-                    "{:.0f}"
-                ),
+                amp50_plate.style.background_gradient(axis=None).format("{:.0f}"),
                 use_container_width=True,
                 height=(amp50_plate.shape[0] + 1) * 35 + 3,
             )
@@ -147,9 +143,7 @@ def show_melt_table(melt_table, placeholder):
 # File uploader widget
 uploaded_file = st.file_uploader("Choose a lc96p file", type="lc96p")
 if uploaded_file is not None:
-    with tempfile.NamedTemporaryFile(
-        delete=False, suffix=".lc96p"
-    ) as temp_file:
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".lc96p") as temp_file:
         name_base = uploaded_file.name.rsplit(".")[0]
         temp_file.write(uploaded_file.getvalue())
         temp_file_path = temp_file.name

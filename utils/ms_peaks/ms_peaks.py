@@ -54,7 +54,9 @@ def Peaks(mz, intensity):
         isinstance(mz, (list, np.ndarray, pd.Series))
         and isinstance(mz, (intensity, np.ndarray, pd.Series))
     ):
-        return "error: both mz and intensity must be either a list or a numpy.array type"
+        return (
+            "error: both mz and intensity must be either a list or a numpy.array type"
+        )
     if isinstance(mz, list):
         mz = np.array(mz)
     if isinstance(intensity, list):

@@ -25,9 +25,7 @@ logging.basicConfig(
 
 
 def reshape_result(result_table):
-    df = result_table.loc[
-        :, ["well", "Cq (mean eff) - no plateau - stat efficiency"]
-    ]
+    df = result_table.loc[:, ["well", "Cq (mean eff) - no plateau - stat efficiency"]]
 
     df_plate = (
         df.join(df["well"].str.extract(r"(?P<letter>[A-Z])(?P<digit>\d+)"))
@@ -52,18 +50,14 @@ def extract_run(input_file):
         sys.exit(0)
     cli_exp = cli_expList[0]
     logging.info(
-        'No experiment given (use option -e). Using "'
-        + cli_expList[0]["id"]
-        + '"'
+        'No experiment given (use option -e). Using "' + cli_expList[0]["id"] + '"'
     )
 
     cli_runList = cli_exp.runs()
     if len(cli_runList) < 1:
         logging.error("No runs found!")
         sys.exit(0)
-    logging.info(
-        'No run given (use option -r). Using "' + cli_runList[0]["id"] + '"'
-    )
+    logging.info('No run given (use option -r). Using "' + cli_runList[0]["id"] + '"')
     run = cli_runList[0]
     return run
 
@@ -122,9 +116,7 @@ def export_cq(run):
 
 
 def convert_file(input_file, rdml_file, excel_file):
-    with tempfile.NamedTemporaryFile(
-        mode="w+", suffix=".tsv", delete=True
-    ) as tsv_temp:
+    with tempfile.NamedTemporaryFile(mode="w+", suffix=".tsv", delete=True) as tsv_temp:
         tsv_file = tsv_temp.name
         script_path = os.path.join(
             os.path.dirname(os.path.realpath(__file__)),

@@ -212,9 +212,7 @@ def extract_img_pdf(pdf_file, mode="Light"):
                 )
                 new_image.paste(image1, (0, 0))
                 new_image.paste(
-                    Image.new(
-                        "RGBA", (gap_width, image1.height), (256, 256, 256, 0)
-                    ),
+                    Image.new("RGBA", (gap_width, image1.height), (256, 256, 256, 0)),
                     (image1.width, 0),
                 )
                 new_image.paste(image2, (image1.width + gap_width, 0))

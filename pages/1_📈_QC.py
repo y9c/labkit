@@ -70,9 +70,7 @@ if uploaded_files is not None and len(uploaded_files) > 0:
             st.write("Parsed Images:")
             cols = cycle(st.columns(int(n_cols)))
             for f in uploaded_files:
-                for n, img in extract_img_pdf(
-                    f, mode="Dark" if dm else "Light"
-                ):
+                for n, img in extract_img_pdf(f, mode="Dark" if dm else "Light"):
                     if n in samples:
                         next(cols).image(img, use_column_width=True, caption=n)
 

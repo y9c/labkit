@@ -31,9 +31,7 @@ if uploaded_files is not None and len(uploaded_files) > 0:
             else:
                 ft = "txt"
 
-            with tempfile.NamedTemporaryFile(
-                delete=True, suffix="." + ft
-            ) as temp_file:
+            with tempfile.NamedTemporaryFile(delete=True, suffix="." + ft) as temp_file:
                 name_base = uploaded_file.name.rsplit(".", 1)[0]
                 temp_file.write(uploaded_file.getvalue())
                 temp_file_path = temp_file.name
