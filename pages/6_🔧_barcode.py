@@ -2,7 +2,63 @@ import pandas as pd
 import streamlit as st
 
 # Page configuration
-st.set_page_config(page_title="Barcode Validator", layout="wide")
+# st.set_page_config(page_title="Barcode Validator 📝", layout="wide")
+
+# Title and instructions
+st.title("Barcode Validator 🧬")
+
+st.markdown(
+    """
+### What is a Barcode? 
+
+Barcodes (index sequences) allow multiple libraries to be pooled and sequenced together in a single run. Barcodes are added during library preparation and can either be:
+- **Single-indexed:** One index sequence (i7).
+- **Dual-indexed:** Two index sequences (i7 and i5).
+"""
+)
+
+st.markdown(
+    """
+### What is a Barcode orientation? 
+"""
+)
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.markdown("##### The Forward-Strand Workflow")
+    st.image("data/forward_workflow.png", use_container_width=True)
+    st.markdown("""
+    When sequencing a dual-indexed library, there are four main steps:  
+    - **Read 1**: The Read 1 sequencing primer is annealed to the forward strand and SBS chemistry is performed to read the DNA insert.
+    - **Index 1 Read**: The Read 1 product is washed away and a new primer is annealed upstream from the i7 index to perform the Index 1 Read.
+    - **Index 2 Read**: The Index 1 Read product is washed away and the forward strand bends over to hybridize to the flow cell through the P5 adapter sequence. The P5 oligo on the flow cell acts as a primer to read the i5 index.
+    - **Read 2**: The Index 2 Read product is washed away and the complementary strand is resynthesized. The forward strand is washed away, and a new primer anneals to the complementary strand to read the DNA insert.
+    """)
+
+with col2:
+    st.markdown("##### The Reverse-Complement Workflow")
+    st.image("data/reverse_workflow.png", use_container_width=True)
+    st.markdown("""
+    In the reverse-complement workflow, the i7 index is read on the forward strand, but the i5 index is read on the complementary strand. The process involves:  
+    - Similar steps to the forward-strand workflow, except the i5 index sequence is derived from the complementary strand.
+    """)
+
+
+st.markdown(
+    """
+### Which Orientation to Use?
+
+**Depending on the sequencer being used, we will require the i5 indexes in your sample sheet to be in either the forward or reverse-complement orientation.**
+
+> - **MiSeq**: the MiSeq uses a forward-strand workflow, and requires the i5 indexes to be written in the **forward orientation**.
+> - **NovaSeq X Plus**: the NovaSeq X Plus uses a reverse-complement workflow, however, it requires the i5 indexes in the **forward orientation** because the software will automatically reverse-complement the i5 indexes.
+> - **NovaSeq 6000**: the NovaSeq 6000 uses a reverse-complement workflow, and requires the i5 indexes to be written in the **reverse-complement** orientation.
+> - **NextSeq 2000**: the NextSeq 2000 uses a reverse-complement workflow, however, it requires the i5 indexes in the **forward orientation** because the software will automatically reverse-complement the i5 indexes.
+> - **NextSeq 500**: the NextSeq 500 uses a reverse-complement workflow, and requires the i5 indexes to be written in the **reverse-complement** orientation.
+
+"""
+)
 
 
 # Load whitelist from the barcode TSV
@@ -60,13 +116,17 @@ for _, row in whitelist_df.iterrows():
 # Initialize the input DataFrame
 df_input = pd.DataFrame(columns=["i7Seq", "i5Seq"])
 
-# Title and instructions
-st.title("Barcode Validator 🧬")
 st.markdown(
     """
-    **Enter your i7 and i5 barcode sequences below for validation.**  
-    The tool will check the barcodes against the whitelist in `data/barcode.tsv`.
-    """
+### Barcode Validation
+**Enter your i7 and i5 barcode sequences below for validation.**  
+The tool will check the barcodes against the whitelist of commercal kits and indices.
+
+> *Status Descriptions*
+> - **Valid:** Barcode matches a known combination in the whitelist.
+> - **Invalid:** Barcode doesn't match the whitelist.
+> - **Warning (i5-reverse):** i5 sequence was reverse-complemented to match a known whitelist sequence.
+"""
 )
 
 # Editable data editor for user input
