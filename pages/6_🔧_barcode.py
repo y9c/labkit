@@ -29,19 +29,33 @@ kit_info = {
 if "user_input" not in st.session_state:
     st.session_state["user_input"] = pd.DataFrame(columns=["i7Seq", "i5Seq"])
 
+# Reset index to ensure it's a default RangeIndex
+st.session_state["user_input"] = st.session_state["user_input"].reset_index(drop=True)
+
 # Title and instructions
 st.title("Barcode Validator 🧬")
 st.markdown(
     """
     **Enter your i7 and i5 barcode sequences below for validation.**  
-    The tool will check the barcodes against the whitelist in data/barcode.tsv.
+    The tool will check the barcodes against the whitelist in `data/barcode.tsv`.
     """
 )
 
+# Editable data editor for user input
+edited_df = st.data_editor(
+    st.session_state["user_input"],
+    num_rows="dynamic",
+    column_config={"i7Seq": "i7 Sequence", "i5Seq": "i5 Sequence"},
+    use_container_width=True,
+    hide_index=True,  # Hide the index column
+)
+
+# Update session state with edited data
+st.session_state["user_input"] = edited_df
+
 
 # Validation function
-def validate_barcodes():
-    input_df = st.session_state["user_input"]
+def validate_barcodes(input_df, whitelist, kit_info):
     validated_rows = []
     for _, row in input_df.iterrows():
         i7, i5 = row["i7Seq"], row["i5Seq"]
@@ -74,23 +88,12 @@ def validate_barcodes():
                 "Valid": is_valid,
             }
         )
-    st.session_state["validation_results"] = pd.DataFrame(validated_rows)
+    return pd.DataFrame(validated_rows)
 
 
-# Editable data editor for user input
-st.data_editor(
-    st.session_state["user_input"],
-    num_rows="dynamic",
-    column_config={"i7Seq": "i7 Sequence", "i5Seq": "i5 Sequence"},
-    use_container_width=True,
-    hide_index=True,
-    key="data_editor",
-    on_change=validate_barcodes,
-)
-
-# Display validation results
-if "validation_results" in st.session_state:
-    results_df = st.session_state["validation_results"]
+# Validate and display results
+if not st.session_state["user_input"].empty:
+    results_df = validate_barcodes(st.session_state["user_input"], whitelist, kit_info)
 
     # Highlight invalid rows
     def highlight_invalid(row):
