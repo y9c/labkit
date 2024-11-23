@@ -40,6 +40,6 @@ st.markdown(
 st.markdown("---")
 st.markdown(
     """
-    © 2024 Tools for Wet-Lab | Built at the University of Chicago
+    © 2024 Tools for Wet-Lab | Built by Chang Ye at the University of Chicago
     """
 )
