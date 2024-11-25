@@ -191,20 +191,26 @@ The tool will check the barcodes against a whitelist of commercial kits and indi
 )
 
 # Initialize the input DataFrame
-df_input = pd.DataFrame([["", ""]], columns=["i7Seq", "i5Seq"])
+df_input = pd.DataFrame([["", "", None]], columns=["i7Seq", "i5Seq", "Data"])
 
-df_results = pd.DataFrame(columns=["i7Seq", "i5Seq", "Kit-Index", "Status"])
+df_results = pd.DataFrame(columns=["i7Seq", "i5Seq", "Kit-Index", "Status", "Data"])
 
 
 def validate_barcodes():
     validated_rows = []
     for _, row in df_input.iterrows():
         i7, i5 = row.get("i7Seq", ""), row.get("i5Seq", "")
+        data = row.get("Data", 0)
+        try:
+            data = float(data)
+        # or TypeError, ValueError
+        except (TypeError, ValueError):
+            data = 0
 
         # Skip rows with both empty i7 and i5
         if not i7 and not i5:
             validated_rows.append(
-                {"i7Seq": "", "i5Seq": "", "Kit-Index": "", "Status": ""}
+                {"i7Seq": "", "i5Seq": "", "Kit-Index": "", "Status": "", "Data": data}
             )
             continue
 
@@ -247,10 +253,18 @@ def validate_barcodes():
                 status = "Invalid"
 
         validated_rows.append(
-            {"i7Seq": i7, "i5Seq": i5, "Kit-Index": kit_index_names, "Status": status}
+            {
+                "i7Seq": i7,
+                "i5Seq": i5,
+                "Kit-Index": kit_index_names,
+                "Status": status,
+                "Data": data,
+            }
         )
 
     df_results = pd.DataFrame(validated_rows)
+    if df_results["Data"].sum() == 0:
+        df_results = df_results.assign(Data=1)
     return df_results
 
 
@@ -261,6 +275,7 @@ def plot_base_composition(df_results, max_len=8):
 
     for _, row in df_results.iterrows():
         i7, i5 = row.get("i7Seq", ""), row.get("i5Seq", "")
+        data = row.get("Data", 0)
         if not i7 or not i5:
             continue
 
@@ -273,6 +288,7 @@ def plot_base_composition(df_results, max_len=8):
                             "Base": base,
                             "Type": "i7",
                             "Color": color,
+                            "Weight": data,
                         }
                     )
 
@@ -288,12 +304,13 @@ def plot_base_composition(df_results, max_len=8):
                             "Base": base,
                             "Type": "i5",
                             "Color": color,
+                            "Weight": data,
                         }
                     )
 
     base_df = pd.DataFrame(i7_data + i5_data)
-    total_counts = base_df.groupby(["Type", "Position"])["Color"].transform("count")
-    base_df["Relative_Count"] = 1 / total_counts
+    total_counts = base_df.groupby(["Type", "Position"])["Weight"].transform("sum")
+    base_df["Relative_Count"] = base_df["Weight"] / total_counts
 
     fig = px.bar(
         base_df,
@@ -311,7 +328,7 @@ def plot_base_composition(df_results, max_len=8):
     )
 
     # Adjusting layout for subplot borders and bar spacing
-    fig.update_traces(width=0.99)  # Bars fully aligned without gaps
+    fig.update_traces(width=0.98)  # Bars fully aligned without gaps
     fig.update_layout(
         height=266,  # Adjust figure height
         barmode="stack",
@@ -378,7 +395,11 @@ color_map = platform_config[platform]["color_map"]
 df_input = st.data_editor(
     df_input,
     num_rows="dynamic",
-    column_config={"i7Seq": "i7 Sequence", "i5Seq": "i5 Sequence"},
+    column_config={
+        "i7Seq": "i7 Sequence",
+        "i5Seq": "i5 Sequence",
+        "Data": "Data (M reads)",
+    },
     use_container_width=True,
     hide_index=True,  # Hide the index column
     on_change=validate_barcodes,
@@ -394,7 +415,11 @@ if (
 ):
     df_results = validate_barcodes()
     st.markdown("### Validation Results")
-    df_styled = df_results.style.apply(highlight_status, axis=1)
+    df_styled = (
+        df_results.rename(columns={"i7Seq": "i7 Sequence", "i5Seq": "i5 Sequence"})
+        .drop(columns=["Data"])
+        .style.apply(highlight_status, axis=1)
+    )
     st.dataframe(df_styled, use_container_width=True)
 
     st.markdown("### Sequencing color diversity check")
