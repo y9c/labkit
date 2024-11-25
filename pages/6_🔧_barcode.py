@@ -100,14 +100,64 @@ for _, row in whitelist_df.iterrows():
         kit_info[key] = set()
     kit_info[key].add((row["KitName"], row["IndexName"]))
 
-# Sequencing platform configuration
+
+# Platform configurations with named color encoding
 platform_config = {
-    "NovaSeq X Plus": {"workflow": "Reverse", "i5_orientation": "Forward"},
-    "NextSeq 2000": {"workflow": "Reverse", "i5_orientation": "Forward"},
-    "AVITI": {"workflow": "Forward", "i5_orientation": "Forward"},
-    "NextSeq 500": {"workflow": "Reverse", "i5_orientation": "Reverse"},
-    "MiSeq": {"workflow": "Forward", "i5_orientation": "Forward"},
-    "NovaSeq 6000": {"workflow": "Reverse", "i5_orientation": "Reverse"},
+    "MiSeq": {
+        "workflow": "Forward",
+        "i5_orientation": "Forward",
+        "chemistry": "Four-channel",
+        "color_map": {"A": ["red"], "C": ["red"], "G": ["green"], "T": ["green"]},
+    },
+    "HiSeq": {
+        "workflow": "Forward",
+        "i5_orientation": "Forward",
+        "chemistry": "Four-channel",
+        "color_map": {"A": ["red"], "C": ["red"], "G": ["green"], "T": ["green"]},
+    },
+    "NovaSeq X Plus": {
+        "workflow": "Reverse",
+        "i5_orientation": "Forward",
+        "chemistry": "Two-channel",
+        "color_map": {"A": ["blue"], "C": ["blue", "green"], "G": [], "T": ["green"]},
+    },
+    "NextSeq 2000": {
+        "workflow": "Reverse",
+        "i5_orientation": "Forward",
+        "chemistry": "Two-channel",
+        "color_map": {"A": ["blue"], "C": ["blue", "green"], "G": [], "T": ["green"]},
+    },
+    "NextSeq 500": {
+        "workflow": "Reverse",
+        "i5_orientation": "Reverse",
+        "chemistry": "Two-channel",
+        "color_map": {"A": ["red"], "C": ["red", "green"], "G": [], "T": ["green"]},
+    },
+    "NovaSeq 6000": {
+        "workflow": "Reverse",
+        "i5_orientation": "Reverse",
+        "chemistry": "Two-channel",
+        "color_map": {"A": ["red"], "C": ["red", "green"], "G": [], "T": ["green"]},
+    },
+    "AVITI": {
+        "workflow": "Forward",
+        "i5_orientation": "Forward",
+        "chemistry": "Two-channel",
+        "color_map": {"A": ["blue"], "C": ["blue", "green"], "G": [], "T": ["green"]},
+    },
+    "iSeq 100": {
+        "workflow": "Forward",
+        "i5_orientation": "Forward",
+        "chemistry": "One-channel",
+        "color_map": {"A": ["blue"], "C": ["red", "green"], "G": [], "T": ["green"]},
+    },
+}
+
+# Map named colors to specific hex values for Plotly
+plotly_color_map = {
+    "red": "#E15759",
+    "blue": "#4E79A7",
+    "green": "#76B041",
 }
 
 fill_i5 = {"Reverse": "CGAGATCT", "Forward": "TCTTTCCC"}
@@ -183,6 +233,8 @@ def validate_barcodes():
                 )
                 if valid_i7 and valid_i5:
                     status = "Valid"
+                    # whitelist_unpaired_i7 and whitelist_unpaired_i5 value as the name
+
                 elif valid_i7 or valid_i5:
                     status = "Invalid"
 
@@ -195,48 +247,109 @@ def validate_barcodes():
 
 # Generate base composition plot using Plotly Express
 def plot_base_composition(df_results):
-    bases = ["A", "C", "G", "T"]
     i7_data = []
     i5_data = []
+    max_len = 8
 
     for _, row in df_results.iterrows():
         i7, i5 = row.get("i7Seq", ""), row.get("i5Seq", "")
-        i7 = "" if i7 is None else i7
-        i5 = "" if i5 is None else i5
         if not i7 and not i5:
             continue
-        elif i7 and not i5:
-            i5 = fill_i5[i5_orientation]
 
-        i5 = reverse_complement(i5) if workflow == "Reverse" else i5
+        for pos, base in enumerate(i7[:max_len]):
+            if base in color_map:
+                for color in color_map[base]:
+                    i7_data.append(
+                        {
+                            "Position": pos + 1,
+                            "Base": base,
+                            "Type": "i7",
+                            "Color": color,
+                        }
+                    )
 
-        for pos, base in enumerate(i7[:8]):
-            if base in bases:
-                i7_data.append({"Position": pos + 1, "Base": base, "Type": "i7"})
+        if workflow == "Reverse":
+            i5 = reverse_complement(i5) if i5 else i5
 
-        for pos, base in enumerate(i5[:8]):
-            if base in bases:
-                i5_data.append({"Position": pos + 1, "Base": base, "Type": "i5"})
+        for pos, base in enumerate(i5[:max_len]):
+            if base in color_map:
+                for color in color_map[base]:
+                    i5_data.append(
+                        {
+                            "Position": pos + 1,
+                            "Base": base,
+                            "Type": "i5",
+                            "Color": color,
+                        }
+                    )
 
     base_df = pd.DataFrame(i7_data + i5_data)
+    total_counts = base_df.groupby(["Type", "Position"])["Color"].transform("count")
+    base_df["Relative_Count"] = 1 / total_counts
 
     fig = px.bar(
         base_df,
         x="Position",
-        color="Base",
-        y=base_df.groupby(["Position", "Base"])["Base"].transform("count"),
+        y="Relative_Count",
+        color="Color",
         facet_col="Type",
+        facet_col_spacing=0.05,  # Reduce spacing between facets
         color_discrete_map={
-            "A": "#FF0000",
-            "C": "#00FF00",
-            "G": "#0000FF",
-            "T": "#FFFF00",
+            "red": "#D62728",
+            "green": "#2CA02C",
+            "blue": "#1F77B4",
         },
-        labels={"y": "Count", "x": "Position"},
-        title="Base Composition by Position",
+        labels={"Relative_Count": "Relative Count", "Position": "Position"},
     )
-    fig.update_layout(barmode="stack")
+
+    # Adjusting layout for subplot borders and bar spacing
+    fig.update_traces(width=0.99)  # Bars fully aligned without gaps
+    fig.update_layout(
+        height=288,  # Adjust figure height
+        barmode="stack",
+        showlegend=True,
+        legend_title="Color",
+        xaxis=dict(title_font=dict(size=10)),
+        yaxis=dict(title_font=dict(size=10)),
+        shapes=[
+            # Enhanced borders for subplots
+            dict(
+                type="rect",
+                xref="paper",
+                yref="paper",
+                x0=0.0,
+                y0=0.0,
+                x1=0.475,  # Adjusted for perfect alignment
+                y1=0.98,
+                line=dict(
+                    color="silver", width=6, dash="solid"
+                ),  # Thicker, solid borders
+            ),
+            dict(
+                type="rect",
+                xref="paper",
+                yref="paper",
+                x0=0.525,  # Adjusted for perfect alignment
+                y0=0.0,
+                x1=1.0,
+                y1=0.98,
+                line=dict(
+                    color="silver", width=6, dash="solid"
+                ),  # Thicker, solid borders
+            ),
+        ],
+    )
     st.plotly_chart(fig, use_container_width=True)
+
+
+# Highlight rows based on status
+def highlight_status(row):
+    if "Invalid" in row["Status"]:
+        return ["background-color: red"] * len(row)
+    elif "i5-reverse" in row["Status"]:
+        return ["background-color: yellow"] * len(row)
+    else:
+        return [""] * len(row)
 
 
 # Select sequencing platform using radio buttons with NovaSeq X Plus as default
@@ -251,7 +364,7 @@ platform = st.radio(
 
 workflow = platform_config[platform]["workflow"]
 i5_orientation = platform_config[platform]["i5_orientation"]
-
+color_map = platform_config[platform]["color_map"]
 
 # Editable data editor for user input
 df_input = st.data_editor(
@@ -273,9 +386,10 @@ if (
 ):
     df_results = validate_barcodes()
     st.markdown("### Validation Results")
-    st.dataframe(df_results, use_container_width=True)
+    df_styled = df_results.style.apply(highlight_status, axis=1)
+    st.dataframe(df_styled, use_container_width=True)
 
-    st.markdown("### Base Composition Plot")
+    st.markdown("### Sequencing color diversity check")
     plot_base_composition(df_results)
 else:
     st.info("Please enter barcode sequences to validate.")
