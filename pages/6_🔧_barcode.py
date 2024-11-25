@@ -255,14 +255,13 @@ def validate_barcodes():
 
 
 # Generate base composition plot using Plotly Express
-def plot_base_composition(df_results):
+def plot_base_composition(df_results, max_len=8):
     i7_data = []
     i5_data = []
-    max_len = 8
 
     for _, row in df_results.iterrows():
         i7, i5 = row.get("i7Seq", ""), row.get("i5Seq", "")
-        if not i7 and not i5:
+        if not i7 or not i5:
             continue
 
         for pos, base in enumerate(i7[:max_len]):
