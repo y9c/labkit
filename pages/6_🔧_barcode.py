@@ -80,25 +80,40 @@ def reverse_complement(seq):
 whitelist_path = "data/barcode.tsv"
 whitelist_df = load_whitelist(whitelist_path)
 
-# Extract paired and unpaired whitelist information
-whitelist_paired = set(
-    (row["i7Seq"], row["i5Seq"])
-    for _, row in whitelist_df[whitelist_df["Paired"]].iterrows()
-)
-whitelist_unpaired_i7 = set(
-    row["i7Seq"] for _, row in whitelist_df[~whitelist_df["Paired"]].iterrows()
-)
-whitelist_unpaired_i5 = set(
-    row["i5Seq"] for _, row in whitelist_df[~whitelist_df["Paired"]].iterrows()
-)
 
-# Map barcode pairs to their corresponding kits and indices
+# Map barcode pairs to their corresponding kits and indices, including unpaired combinations
 kit_info = {}
+
+# Iterate over the whitelist DataFrame
 for _, row in whitelist_df.iterrows():
-    key = (row["i7Seq"], row["i5Seq"])
-    if key not in kit_info:
-        kit_info[key] = set()
-    kit_info[key].add((row["KitName"], row["IndexName"]))
+    row = row.to_dict()
+    i7 = row["i7Seq"]
+    i5 = row["i5Seq"]
+    kit_name_index = f"{row['KitName']}({row['IndexName']})"
+
+    # Handle paired barcodes
+    if pd.notna(i7) and pd.notna(i5):
+        key = (i7, i5)
+        if key not in kit_info:
+            kit_info[key] = set()
+        kit_info[key].add(kit_name_index)
+
+    # Handle unpaired i7
+    if pd.notna(i7) and pd.isna(i5):
+        key = (i7, None)
+        if key not in kit_info:
+            kit_info[key] = set()
+        kit_info[key].add(kit_name_index)
+
+    # Handle unpaired i5
+    if pd.isna(i7) and pd.notna(i5):
+        key = (None, i5)
+        if key not in kit_info:
+            kit_info[key] = set()
+        kit_info[key].add(kit_name_index)
+
+# Convert sets to joined strings with "||"
+kit_info = {key: " || ".join(sorted(value)) for key, value in kit_info.items()}
 
 
 # Platform configurations with named color encoding
@@ -181,7 +196,6 @@ df_input = pd.DataFrame([["", ""]], columns=["i7Seq", "i5Seq"])
 df_results = pd.DataFrame(columns=["i7Seq", "i5Seq", "Kit-Index", "Status"])
 
 
-# Validation function
 def validate_barcodes():
     validated_rows = []
     for _, row in df_input.iterrows():
@@ -193,54 +207,49 @@ def validate_barcodes():
                 {"i7Seq": "", "i5Seq": "", "Kit-Index": "", "Status": ""}
             )
             continue
-        elif i7 and not i5:
+
+        # Fill in missing i5 based on the selected platform orientation
+        if i7 and not i5:
             i5 = fill_i5[i5_orientation]
 
-        # Determine the i5 sequence orientation
-        if i5_orientation == "Reverse":
-            i5 = reverse_complement(i5) if i5 else i5
+        # Check reverse complement orientation for i5
+        rc_i5 = reverse_complement(i5) if i5 else None
 
         status = "Invalid"
         kit_index_names = "Unknown"
 
         # Validate paired barcodes
-        if (i7, i5) in whitelist_paired:
+        if (i7, i5) in kit_info:
             status = "Valid"
-            kit_index_names = " || ".join(
-                sorted(
-                    f"{kit} - {index}"
-                    for kit, index in kit_info.get((i7, i5), {("Unknown", "Unknown")})
-                )
-            )
+            kit_index_names = kit_info[(i7, i5)]
+        elif (i7, rc_i5) in kit_info:  # Reverse complement for paired
+            status = "Warning (i5-reverse)"
+            kit_index_names = kit_info[(i7, rc_i5)]
         else:
-            # Check reverse complement for i5
-            rc_i5 = reverse_complement(i5)
-            if (i7, rc_i5) in whitelist_paired and workflow == "Reverse":
-                status = "Valid (i5-reverse)"
-                kit_index_names = " || ".join(
-                    sorted(
-                        f"{kit} - {index}"
-                        for kit, index in kit_info.get(
-                            (i7, rc_i5), {("Unknown", "Unknown")}
-                        )
-                    )
-                )
-            else:
-                # Validate unpaired barcodes
-                valid_i7 = i7 in whitelist_unpaired_i7
-                valid_i5 = i5 in whitelist_unpaired_i5 or (
-                    rc_i5 in whitelist_unpaired_i5 if workflow == "Reverse" else False
-                )
-                if valid_i7 and valid_i5:
-                    status = "Valid"
-                    # whitelist_unpaired_i7 and whitelist_unpaired_i5 value as the name
+            # Validate unpaired barcodes
+            valid_i7 = (i7, None) in kit_info
+            valid_i5 = (None, i5) in kit_info or (
+                (None, rc_i5) in kit_info if rc_i5 else False
+            )
 
-                elif valid_i7 or valid_i5:
-                    status = "Invalid"
+            if valid_i7 and valid_i5:
+                kit_name_i7 = kit_info.get((i7, None), "Unknown")
+                if (None, i5) in kit_info:  # Forward i5
+                    kit_name_i5 = kit_info.get((None, i5), "Unknown")
+                    status = "Valid (Combined Unpaired)"
+                elif (None, rc_i5) in kit_info:  # Reverse i5
+                    kit_name_i5 = kit_info.get((None, rc_i5), "Unknown")
+                    status = "Warning (Combined Unpaired, i5-reverse)"
+                else:
+                    kit_name_i5 = "Unknown"
+                kit_index_names = f"{kit_name_i7} + {kit_name_i5}"
+            elif valid_i7 or valid_i5:
+                status = "Invalid"
 
         validated_rows.append(
             {"i7Seq": i7, "i5Seq": i5, "Kit-Index": kit_index_names, "Status": status}
         )
+
     df_results = pd.DataFrame(validated_rows)
     return df_results
 
@@ -305,7 +314,7 @@ def plot_base_composition(df_results):
     # Adjusting layout for subplot borders and bar spacing
     fig.update_traces(width=0.99)  # Bars fully aligned without gaps
     fig.update_layout(
-        height=288,  # Adjust figure height
+        height=266,  # Adjust figure height
         barmode="stack",
         showlegend=True,
         legend_title="Color",
@@ -320,7 +329,7 @@ def plot_base_composition(df_results):
                 x0=0.0,
                 y0=0.0,
                 x1=0.475,  # Adjusted for perfect alignment
-                y1=0.98,
+                y1=0.96,
                 line=dict(
                     color="silver", width=6, dash="solid"
                 ),  # Thicker, solid borders
@@ -332,7 +341,7 @@ def plot_base_composition(df_results):
                 x0=0.525,  # Adjusted for perfect alignment
                 y0=0.0,
                 x1=1.0,
-                y1=0.98,
+                y1=0.96,
                 line=dict(
                     color="silver", width=6, dash="solid"
                 ),  # Thicker, solid borders
@@ -390,6 +399,11 @@ if (
     st.dataframe(df_styled, use_container_width=True)
 
     st.markdown("### Sequencing color diversity check")
+    st.markdown(
+        """
+    > Two-channel chemistry requires two dyes and two images to encode data for the four bases. The NovaSeq X Series and NextSeq 1000/2000 use one image from the **green** channel and one image from the **blue** channel. Other two-channel systems use one image from the **green** channel and one image from the **red** channel. Intensities extracted from an image and compared to another image result in four distinct populations, each corresponding to a base. Base calling determines the population that each cluster belongs to.
+    """
+    )
     plot_base_composition(df_results)
 else:
     st.info("Please enter barcode sequences to validate.")
