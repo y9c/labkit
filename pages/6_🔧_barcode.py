@@ -222,9 +222,17 @@ def validate_barcodes():
             )
             continue
 
-        # Fill in missing i5 based on the selected platform orientation
+        empty_i5 = i5 is None or i5 == ""
         if i7 and not i5:
+            # Fill in missing i5 based on the selected platform orientation
             i5 = fill_i5[i5_orientation]
+            # if len(i7) == 6, loop of all (i7, None) item in kit_info, whose kitname contains NEB
+            # and use the first 6 letter match of (i7[:6], None) match, then update the i7 into full 8 letter i7
+            if len(i7) == 6:
+                for key, kitname in kit_info.items():
+                    if key[0] == i7[:6] and key[1] is None and "NEB" in kitname:
+                        i7 = key[0]
+                        break
 
         # Check reverse complement orientation for i5
         rc_i5 = reverse_complement(i5) if i5 else None
@@ -257,7 +265,9 @@ def validate_barcodes():
                 else:
                     kit_name_i5 = "Unknown"
                 kit_index_names = f"{kit_name_i7} + {kit_name_i5}"
-            elif valid_i7 or valid_i5:
+            elif valid_i7 and empty_i5:
+                status = "Warning (single i7, i5 auto filled)"
+            else:
                 status = "Invalid"
 
         validated_rows.append(
