@@ -389,7 +389,7 @@ def plot_base_composition(df_results, max_len=8):
 def highlight_status(row):
     if "Invalid" in row["Status"]:
         return ["background-color: red"] * len(row)
-    elif "i5-reverse" in row["Status"]:
+    elif "Warning" in row["Status"]:
         return ["background-color: yellow"] * len(row)
     else:
         return [""] * len(row)
