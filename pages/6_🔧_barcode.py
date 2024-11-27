@@ -205,6 +205,7 @@ df_results = pd.DataFrame(columns=["i7Seq", "i5Seq", "Kit-Index", "Status", "Dat
 
 
 def validate_barcodes():
+    max_len = 8
     validated_rows = []
 
     def is_empty(s):
@@ -233,6 +234,13 @@ def validate_barcodes():
                 {"i7Seq": "", "i5Seq": "", "Kit-Index": "", "Status": "", "Data": data}
             )
             continue
+
+        # trim i7 and i5 to max_len
+        i7 = i7[:max_len]
+        if i5_orientation == "Reverse":
+            i5 = i5[-max_len:]
+        else:
+            i5 = i5[:max_len]
 
         if not empty_i7 and empty_i5:
             # Fill in missing i5 based on the selected platform orientation
@@ -303,7 +311,7 @@ def validate_barcodes():
 
 
 # Generate base composition plot using Plotly Express
-def plot_base_composition(df_results, max_len=8):
+def plot_base_composition(df_results):
     i7_data = []
     i5_data = []
 
@@ -313,7 +321,7 @@ def plot_base_composition(df_results, max_len=8):
         if not i7 or not i5:
             continue
 
-        for pos, base in enumerate(i7[:max_len]):
+        for pos, base in enumerate(i7):
             if base in color_map:
                 for color in color_map[base]:
                     i7_data.append(
@@ -329,7 +337,7 @@ def plot_base_composition(df_results, max_len=8):
         if workflow == "Reverse":
             i5 = reverse_complement(i5) if i5 else i5
 
-        for pos, base in enumerate(i5[:max_len]):
+        for pos, base in enumerate(i5):
             if base in color_map:
                 for color in color_map[base]:
                     i5_data.append(
