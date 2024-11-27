@@ -118,18 +118,6 @@ kit_info = {key: " || ".join(sorted(value)) for key, value in kit_info.items()}
 
 # Platform configurations with named color encoding
 platform_config = {
-    "MiSeq": {
-        "workflow": "Forward",
-        "i5_orientation": "Forward",
-        "chemistry": "Four-channel",
-        "color_map": {"A": ["red"], "C": ["red"], "G": ["green"], "T": ["green"]},
-    },
-    "HiSeq": {
-        "workflow": "Forward",
-        "i5_orientation": "Forward",
-        "chemistry": "Four-channel",
-        "color_map": {"A": ["red"], "C": ["red"], "G": ["green"], "T": ["green"]},
-    },
     "NovaSeq X Plus": {
         "workflow": "Reverse",
         "i5_orientation": "Forward",
@@ -142,17 +130,29 @@ platform_config = {
         "chemistry": "Two-channel",
         "color_map": {"A": ["blue"], "C": ["blue", "green"], "G": [], "T": ["green"]},
     },
+    "NovaSeq 6000": {
+        "workflow": "Reverse",
+        "i5_orientation": "Reverse",
+        "chemistry": "Two-channel",
+        "color_map": {"A": ["red"], "C": ["red", "green"], "G": [], "T": ["green"]},
+    },
     "NextSeq 500": {
         "workflow": "Reverse",
         "i5_orientation": "Reverse",
         "chemistry": "Two-channel",
         "color_map": {"A": ["red"], "C": ["red", "green"], "G": [], "T": ["green"]},
     },
-    "NovaSeq 6000": {
-        "workflow": "Reverse",
-        "i5_orientation": "Reverse",
-        "chemistry": "Two-channel",
-        "color_map": {"A": ["red"], "C": ["red", "green"], "G": [], "T": ["green"]},
+    "HiSeq": {
+        "workflow": "Forward",
+        "i5_orientation": "Forward",
+        "chemistry": "Four-channel",
+        "color_map": {"A": ["red"], "C": ["red"], "G": ["green"], "T": ["green"]},
+    },
+    "MiSeq": {
+        "workflow": "Forward",
+        "i5_orientation": "Forward",
+        "chemistry": "Four-channel",
+        "color_map": {"A": ["red"], "C": ["red"], "G": ["green"], "T": ["green"]},
     },
     "iSeq 100": {
         "workflow": "Forward",
@@ -237,14 +237,14 @@ def validate_barcodes():
 
         # trim i7 and i5 to max_len
         i7 = i7[:max_len]
-        if i5_orientation == "Reverse":
+        if workflow == "Reverse":
             i5 = i5[-max_len:]
         else:
             i5 = i5[:max_len]
 
         if not empty_i7 and empty_i5:
             # Fill in missing i5 based on the selected platform orientation
-            i5 = fill_i5[i5_orientation]
+            i5 = fill_i5[workflow]
             # if len(i7) == 6, loop of all (i7, None) item in kit_info, whose kitname contains NEB
             # and use the first 6 letter match of (i7[:6], None) match, then update the i7 into full 8 letter i7
             if len(i7) == 6:
