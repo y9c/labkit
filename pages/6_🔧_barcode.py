@@ -179,8 +179,8 @@ plotly_color_map = {
     "red": "#E15759",
     "blue": "#4E79A7",
     "green": "#76B041",
-    "yellowgreen": "#B7CF3B",
-    "redorange": "#F05E5E",
+    "yellowgreen": "#FFD92F",
+    "redorange": "#FF9D98",
 }
 
 fill_i5 = {"Reverse": "CGAGATCT", "Forward": "TCTTTCCC"}
@@ -329,11 +329,7 @@ def plot_base_composition(df_results, max_len=8):
         color="Color",
         facet_col="Type",
         facet_col_spacing=0.05,  # Reduce spacing between facets
-        color_discrete_map={
-            "red": "#D62728",
-            "green": "#2CA02C",
-            "blue": "#1F77B4",
-        },
+        color_discrete_map=plotly_color_map,
         labels={"Relative_Count": "Relative Count", "Position": "Position"},
     )
 
