@@ -267,6 +267,7 @@ def validate_barcodes():
                     kit_name_i5 = "Unknown"
                 kit_index_names = f"{kit_name_i7} + {kit_name_i5}"
             elif valid_i7 and empty_i5:
+                kit_name_i7 = kit_info.get((i7, None), "Unknown")
                 status = "Warning (single i7, i5 auto filled)"
                 kit_index_names = f"{kit_name_i7} (single-end)"
             else:
