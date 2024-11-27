@@ -206,6 +206,15 @@ df_results = pd.DataFrame(columns=["i7Seq", "i5Seq", "Kit-Index", "Status", "Dat
 
 def validate_barcodes():
     validated_rows = []
+
+    def is_empty(s):
+        if s is None:
+            return True
+        elif isinstance(s, str):
+            return s.strip() == ""
+        else:
+            return False
+
     for _, row in df_input.iterrows():
         i7, i5 = row.get("i7Seq", ""), row.get("i5Seq", "")
         data = row.get("Data", 0)
@@ -215,15 +224,17 @@ def validate_barcodes():
         except (TypeError, ValueError):
             data = 0
 
+        empty_i7 = is_empty(i7)
+        empty_i5 = is_empty(i5)
+
         # Skip rows with both empty i7 and i5
-        if not i7 and not i5:
+        if empty_i7 and empty_i5:
             validated_rows.append(
                 {"i7Seq": "", "i5Seq": "", "Kit-Index": "", "Status": "", "Data": data}
             )
             continue
 
-        empty_i5 = i5 is None or i5 == ""
-        if i7 and not i5:
+        if not empty_i7 and empty_i5:
             # Fill in missing i5 based on the selected platform orientation
             i5 = fill_i5[i5_orientation]
             # if len(i7) == 6, loop of all (i7, None) item in kit_info, whose kitname contains NEB
