@@ -262,7 +262,9 @@ def validate_barcodes():
             }
         )
 
-    df_results = pd.DataFrame(validated_rows)
+    df_results = pd.DataFrame(
+        validated_rows, columns=["i7Seq", "i5Seq", "Kit-Index", "Status", "Data"]
+    )
     if df_results["Data"].sum() == 0:
         df_results = df_results.assign(Data=1)
     return df_results
