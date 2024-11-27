@@ -154,17 +154,23 @@ platform_config = {
         "chemistry": "Two-channel",
         "color_map": {"A": ["red"], "C": ["red", "green"], "G": [], "T": ["green"]},
     },
-    "AVITI": {
-        "workflow": "Forward",
-        "i5_orientation": "Forward",
-        "chemistry": "Two-channel",
-        "color_map": {"A": ["blue"], "C": ["blue", "green"], "G": [], "T": ["green"]},
-    },
     "iSeq 100": {
         "workflow": "Forward",
         "i5_orientation": "Forward",
         "chemistry": "One-channel",
         "color_map": {"A": ["blue"], "C": ["red", "green"], "G": [], "T": ["green"]},
+    },
+    # the detection channels for emission are centered at approximately 532, 570, 635, and 670 nm, respectively.
+    "AVITI": {
+        "workflow": "Forward",
+        "i5_orientation": "Forward",
+        "chemistry": "Two-channel",
+        "color_map": {
+            "A": ["red"],
+            "C": ["yellowgreen"],
+            "G": ["redorange"],
+            "T": ["green"],
+        },
     },
 }
 
@@ -173,6 +179,8 @@ plotly_color_map = {
     "red": "#E15759",
     "blue": "#4E79A7",
     "green": "#76B041",
+    "yellowgreen": "#B7CF3B",
+    "redorange": "#F05E5E",
 }
 
 fill_i5 = {"Reverse": "CGAGATCT", "Forward": "TCTTTCCC"}
