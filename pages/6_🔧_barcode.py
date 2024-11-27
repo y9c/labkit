@@ -230,7 +230,7 @@ def validate_barcodes():
             # and use the first 6 letter match of (i7[:6], None) match, then update the i7 into full 8 letter i7
             if len(i7) == 6:
                 for key, kitname in kit_info.items():
-                    if key[0] is not None and key[1] is None and "NEB" in kitname:
+                    if key[0] is not None and key[1] is None and "NEB-E7" in kitname:
                         if key[0][:6] == i7:
                             i7 = key[0]
                             break
