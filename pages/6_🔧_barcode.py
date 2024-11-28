@@ -27,7 +27,7 @@ st.markdown(
 )
 
 st.markdown("""
-When sequencing a dual-indexed library, there are four main steps:  
+When sequencing a dual-indexed library, there are four main steps:
 
 Read 1 -- **Index 1 Read (i7)** -- **Index 2 Read (i5)** -- Read 2
 """)
@@ -371,18 +371,18 @@ def plot_base_composition(df_results):
         i7_data + i5_data, columns=["Position", "Base", "Type", "Color", "Weight"]
     )
     total_counts = base_df.groupby(["Type", "Position"])["Weight"].transform("sum")
-    base_df["Relative_Count"] = base_df["Weight"] / total_counts
+    base_df["Relative_Signal"] = base_df["Weight"] / total_counts
 
     fig = px.bar(
         base_df,
         x="Position",
-        y="Relative_Count",
+        y="Relative_Signal",
         color="Color",
         facet_col="Type",
         category_orders={"Type": ["i7", "i5"]},
         facet_col_spacing=0.05,  # Reduce spacing between facets
         color_discrete_map=plotly_color_map,
-        labels={"Relative_Count": "Relative Count", "Position": "Position"},
+        labels={"Relative_Signal": "Relative_Signal", "Position": "Position"},
     )
 
     # Adjusting layout for subplot borders and bar spacing
@@ -403,23 +403,19 @@ def plot_base_composition(df_results):
                 yref="paper",
                 x0=0.0,
                 y0=0.0,
-                x1=0.475,  # Adjusted for perfect alignment
+                x1=0.475,
                 y1=0.96,
-                line=dict(
-                    color="silver", width=6, dash="solid"
-                ),  # Thicker, solid borders
+                line=dict(color="silver", width=6, dash="solid"),
             ),
             dict(
                 type="rect",
                 xref="paper",
                 yref="paper",
-                x0=0.525,  # Adjusted for perfect alignment
+                x0=0.525,
                 y0=0.0,
                 x1=1.0,
                 y1=0.96,
-                line=dict(
-                    color="silver", width=6, dash="solid"
-                ),  # Thicker, solid borders
+                line=dict(color="silver", width=6, dash="solid"),
             ),
         ],
     )
