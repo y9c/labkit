@@ -195,6 +195,8 @@ The tool will check the barcodes against a whitelist of commercial kits and indi
 > - **Valid:** Barcode matches a known combination in the whitelist.
 > - **Invalid:** Barcode doesn't match the whitelist.
 > - **Warning (i5-reverse):** i5 sequence was reverse-complemented to match a known whitelist sequence.
+> - **Warning (single i7, i5 auto filled):** i5 sequence was auto-filled to the selected platform.
+> - **[Duplicate]:** Duplicate barcode sequences in the input.
 """
 )
 
@@ -420,18 +422,15 @@ def plot_base_composition(df_results):
 def highlight_status(row):
     ncols = len(row)
     if "Invalid" in row["Status"]:
-        style = "background-color: red"
+        style = "background-color: pink;"
     elif "Warning" in row["Status"]:
-        style = "background-color: yellow"
+        style = "background-color: gold;"
     else:
         style = ""
-
     if "[Duplicate]" in row["Status"]:
-        style += (
-            "; text-decoration: line-through"
-            if style
-            else "text-decoration: line-through"
-        )
+        style += " color: red;"
+        # bold text
+        style += "font-weight: bold;"
     return [style] * ncols
 
 
