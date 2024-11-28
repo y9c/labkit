@@ -310,6 +310,12 @@ def validate_barcodes():
     df_results = pd.DataFrame(
         validated_rows, columns=["i7Seq", "i5Seq", "Kit-Index", "Status", "Data"]
     )
+    # mark duplicate rows if i7 + i5 are the same
+    df_results["Status"] += df_results.duplicated(
+        subset=["i7Seq", "i5Seq"], keep=False
+    ).map({True: " [Duplicate]", False: ""})
+
+    # add default data if no data is provided
     if df_results["Data"].sum() == 0:
         df_results = df_results.assign(Data=1)
     return df_results
@@ -412,12 +418,21 @@ def plot_base_composition(df_results):
 
 # Highlight rows based on status
 def highlight_status(row):
+    ncols = len(row)
     if "Invalid" in row["Status"]:
-        return ["background-color: red"] * len(row)
+        style = "background-color: red"
     elif "Warning" in row["Status"]:
-        return ["background-color: yellow"] * len(row)
+        style = "background-color: yellow"
     else:
-        return [""] * len(row)
+        style = ""
+
+    if "[Duplicate]" in row["Status"]:
+        style += (
+            "; text-decoration: line-through"
+            if style
+            else "text-decoration: line-through"
+        )
+    return [style] * ncols
 
 
 # Select sequencing platform using radio buttons with NovaSeq X Plus as default
