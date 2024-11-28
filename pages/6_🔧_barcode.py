@@ -218,6 +218,11 @@ def validate_barcodes():
 
     for _, row in df_input.iterrows():
         i7, i5 = row.get("i7Seq", ""), row.get("i5Seq", "")
+
+        # convert i7 and i5 to upper case and remove whitespace
+        i7 = i7.strip().upper() if isinstance(i7, str) else ""
+        i5 = i5.strip().upper() if isinstance(i5, str) else ""
+
         data = row.get("Data", 0)
         try:
             data = float(data)
