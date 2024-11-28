@@ -295,7 +295,7 @@ def validate_barcodes():
         validated_rows.append(
             {
                 "i7Seq": i7,
-                "i5Seq": i5,
+                "i5Seq": i5 if i5_orientation == "Forward" else rc_i5,
                 "Kit-Index": kit_index_names,
                 "Status": status,
                 "Data": data,
