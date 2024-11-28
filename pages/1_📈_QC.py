@@ -8,7 +8,6 @@
 from itertools import cycle
 
 import streamlit as st
-
 from utils.qc import extract_img_pdf, parse_multi_pdf
 
 # Streamlit app layout
@@ -67,9 +66,9 @@ if uploaded_files is not None and len(uploaded_files) > 0:
         )
 
         col1, col2, col3 = st.columns(3)
-        dm = col1.checkbox("Dark Mode", value=True)
+        dm = col1.checkbox("Dark Mode", value=False)
         tl = col2.checkbox("Embed Title", value=False)
-        tp = col3.checkbox("Transparent Background", value=True)
+        tp = col3.checkbox("Transparent Background", value=False)
 
         if st.button("Extract Images"):
             st.write("Parsed Images:")
@@ -80,7 +79,7 @@ if uploaded_files is not None and len(uploaded_files) > 0:
                 ):
                     if n in samples:
                         next(cols).image(
-                            img, use_column_width=True, caption="" if tl else n
+                            img, use_container_width=True, caption="" if tl else n
                         )
 
     except Exception as e:
