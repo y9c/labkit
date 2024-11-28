@@ -8,9 +8,11 @@ st.set_page_config(page_title="Barcode Validator 🧬", layout="wide")
 # Title and instructions
 st.title("Barcode Validator 🧬")
 
+st.header("📝 Barcode Usage", divider="rainbow")
+
 st.markdown(
     """
-### 📝 What is a Barcode? 
+#### 📝 What is a Barcode? 
 
 Barcodes (index sequences) allow multiple libraries to be pooled and sequenced together in a single run. Barcodes are added during library preparation and can either be:
 - **Single-indexed:** One index sequence (i7).
@@ -20,7 +22,7 @@ Barcodes (index sequences) allow multiple libraries to be pooled and sequenced t
 
 st.markdown(
     """
-### 📝 What is a Barcode orientation? 
+#### 📝 What is a Barcode orientation? 
 """
 )
 
@@ -49,7 +51,7 @@ with col2:
 
 st.markdown(
     """
-### 📝 Which Orientation to Use?
+#### 📝 Which Orientation to Use?
 
 **Depending on the sequencer being used, we will require the i5 indexes in your sample sheet to be in either the forward or reverse-complement orientation.**
 
@@ -185,9 +187,10 @@ plotly_color_map = {
 
 fill_i5 = {"Reverse": "CGAGATCT", "Forward": "TCTTTCCC"}
 
+
+st.header("🔧 Barcode Validation", divider="rainbow")
 st.markdown(
     """
-### Barcode Validation
 **Enter your i7 and i5 barcode sequences below for validation.**
 The tool will check the barcodes against a whitelist of commercial kits and indices.
 
@@ -472,7 +475,7 @@ if (
     .all()
 ):
     df_results = validate_barcodes()
-    st.markdown("### Validation Results")
+    st.subheader("🔧 Orientation and duplication check")
     df_styled = (
         df_results.rename(columns={"i7Seq": "i7 Sequence", "i5Seq": "i5 Sequence"})
         .drop(columns=["Data"])
@@ -480,7 +483,7 @@ if (
     )
     st.dataframe(df_styled, use_container_width=True)
 
-    st.markdown("### Sequencing color diversity check")
+    st.subheader("🔧 Sequencing color diversity check")
     st.markdown(
         """
     > Two-channel chemistry requires two dyes and two images to encode data for the four bases. The NovaSeq X Series and NextSeq 1000/2000 use one image from the **green** channel and one image from the **blue** channel. Other two-channel systems use one image from the **green** channel and one image from the **red** channel. Intensities extracted from an image and compared to another image result in four distinct populations, each corresponding to a base. Base calling determines the population that each cluster belongs to.
