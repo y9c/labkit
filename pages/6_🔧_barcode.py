@@ -312,9 +312,10 @@ def validate_barcodes():
     df_results = pd.DataFrame(
         validated_rows, columns=["i7Seq", "i5Seq", "Kit-Index", "Status", "Data"]
     )
-    # mark duplicate rows if i7 + i5 are the same
-    df_results["Status"] += df_results.duplicated(
-        subset=["i7Seq", "i5Seq"], keep=False
+    # mark duplicate rows if i7 + i5 are the same, and both are not empty
+    df_results["Status"] += (
+        df_results.duplicated(subset=["i7Seq", "i5Seq"], keep=False)
+        & ~df_results[["i7Seq", "i5Seq"]].map(is_empty).all(axis=1)
     ).map({True: " [Duplicate]", False: ""})
 
     # add default data if no data is provided
