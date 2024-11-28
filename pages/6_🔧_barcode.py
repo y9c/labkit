@@ -379,12 +379,14 @@ def plot_base_composition(df_results):
         y="Relative_Count",
         color="Color",
         facet_col="Type",
+        category_orders={"Type": ["i7", "i5"]},
         facet_col_spacing=0.05,  # Reduce spacing between facets
         color_discrete_map=plotly_color_map,
         labels={"Relative_Count": "Relative Count", "Position": "Position"},
     )
 
     # Adjusting layout for subplot borders and bar spacing
+    fig.for_each_annotation(lambda a: a.update(text=a.text.split("=")[-1]))
     fig.update_traces(width=0.98)  # Bars fully aligned without gaps
     fig.update_layout(
         height=266,  # Adjust figure height
