@@ -468,4 +468,4 @@ if (
     )
     plot_base_composition(df_results)
 else:
-    st.info("Please enter barcode sequences to validate.")
+    st.info("Please enter i7+i5(forward) barcode sequences to validate.")
