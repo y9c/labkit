@@ -367,7 +367,9 @@ def plot_base_composition(df_results):
                         }
                     )
 
-    base_df = pd.DataFrame(i7_data + i5_data)
+    base_df = pd.DataFrame(
+        i7_data + i5_data, columns=["Position", "Base", "Type", "Color", "Weight"]
+    )
     total_counts = base_df.groupby(["Type", "Position"])["Weight"].transform("sum")
     base_df["Relative_Count"] = base_df["Weight"] / total_counts
 
