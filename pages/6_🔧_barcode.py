@@ -204,9 +204,13 @@ The tool will check the barcodes against a whitelist of commercial kits and indi
 )
 
 # Initialize the input DataFrame
-df_input = pd.DataFrame([["", "", None]], columns=["i7Seq", "i5Seq", "Data"])
+df_input = pd.DataFrame(
+    [["", "", "", None]], columns=["Sample", "i7Seq", "i5Seq", "Data"]
+)
 
-df_results = pd.DataFrame(columns=["i7Seq", "i5Seq", "Kit-Index", "Status", "Data"])
+df_results = pd.DataFrame(
+    columns=["Sample", "i7Seq", "i5Seq", "Kit-Index", "Status", "Data"]
+)
 
 
 def validate_barcodes():
@@ -228,6 +232,12 @@ def validate_barcodes():
         i7 = i7.strip().replace(" ", "").upper() if isinstance(i7, str) else ""
         i5 = i5.strip().replace(" ", "").upper() if isinstance(i5, str) else ""
 
+        sample = row.get("Sample", "")
+        if sample is None:
+            sample = ""
+        else:
+            sample = sample.replace(".", "-").replace("_", "-")
+
         data = row.get("Data", 0)
         try:
             data = float(data)
@@ -241,7 +251,14 @@ def validate_barcodes():
         # Skip rows with both empty i7 and i5
         if empty_i7 and empty_i5:
             validated_rows.append(
-                {"i7Seq": "", "i5Seq": "", "Kit-Index": "", "Status": "", "Data": data}
+                {
+                    "Sample": sample,
+                    "i7Seq": "",
+                    "i5Seq": "",
+                    "Kit-Index": "",
+                    "Status": "",
+                    "Data": data,
+                }
             )
             continue
 
@@ -304,6 +321,7 @@ def validate_barcodes():
 
         validated_rows.append(
             {
+                "Sample": sample,
                 "i7Seq": i7,
                 "i5Seq": i5 if i5_orientation == "Forward" else rc_i5,
                 "Kit-Index": kit_index_names,
@@ -313,7 +331,8 @@ def validate_barcodes():
         )
 
     df_results = pd.DataFrame(
-        validated_rows, columns=["i7Seq", "i5Seq", "Kit-Index", "Status", "Data"]
+        validated_rows,
+        columns=["Sample", "i7Seq", "i5Seq", "Kit-Index", "Status", "Data"],
     )
     # mark duplicate rows if i7 + i5 are the same, and both are not empty
     df_results["Status"] += (
@@ -457,8 +476,9 @@ df_input = st.data_editor(
     df_input,
     num_rows="dynamic",
     column_config={
-        "i7Seq": "i7 Sequence",
-        "i5Seq": "i5 Sequence",
+        "Sample": "Sample Name",
+        "i7Seq": "i7 Sequence*",
+        "i5Seq": "i5 Sequence*",
         "Data": "Data (M reads)",
     },
     use_container_width=True,
@@ -476,8 +496,11 @@ if (
 ):
     df_results = validate_barcodes()
     st.subheader("🔧 Orientation and duplication check")
+    # reset index of number start from 1 to row number + ":" + Sample name
     df_styled = (
         df_results.rename(columns={"i7Seq": "i7 Sequence", "i5Seq": "i5 Sequence"})
+        .assign(Sample=lambda x: (x.index + 1).astype(str) + ": " + x["Sample"])
+        .set_index("Sample")
         .drop(columns=["Data"])
         .style.apply(highlight_status, axis=1)
     )
