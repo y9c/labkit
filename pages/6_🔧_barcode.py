@@ -247,6 +247,7 @@ def validate_barcodes():
 
         empty_i7 = is_empty(i7)
         empty_i5 = is_empty(i5)
+        i5_autofilled = False
 
         # Skip rows with both empty i7 and i5
         if empty_i7 and empty_i5:
@@ -272,6 +273,7 @@ def validate_barcodes():
         if not empty_i7 and empty_i5:
             # Fill in missing i5 based on the selected platform orientation
             i5 = fill_i5[workflow]
+            i5_autofilled = True
             # if len(i7) == 6, loop of all (i7, None) item in kit_info, whose kitname contains NEB
             # and use the first 6 letter match of (i7[:6], None) match, then update the i7 into full 8 letter i7
             if len(i7) == 6:
@@ -314,7 +316,10 @@ def validate_barcodes():
                 kit_index_names = f"{kit_name_i7} + {kit_name_i5}"
             elif valid_i7 and (empty_i5 or i5 == fill_i5[workflow]):
                 kit_name_i7 = kit_info.get((i7, None), "Unknown")
-                status = "Warning (single i7, i5 auto filled)"
+                if i5_autofilled:
+                    status = "Warning (single i7, i5 auto filled)"
+                else:
+                    status = "Valid (Single i7)"
                 kit_index_names = f"{kit_name_i7} (single-end)"
             else:
                 status = "Invalid"
