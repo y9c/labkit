@@ -3,66 +3,69 @@ import plotly.express as px
 import streamlit as st
 
 # Page configuration
-st.set_page_config(page_title="Barcode Validator 🧬", layout="wide")
+st.set_page_config(page_title="Sequencing Barcode 🧬", layout="wide")
 
 # Title and instructions
-st.title("Barcode Validator 🧬")
+st.title("Sequencing Barcode 🧬")
 
-st.header("📝 Barcode Usage", divider="rainbow")
+with st.expander("📝 Barcode Usage"):
+    st.header("📝 Barcode Usage", divider="rainbow")
 
-st.markdown(
+    st.markdown(
+        """
+    #### 📝 What is a Barcode? 
+
+    Barcodes (index sequences) allow multiple libraries to be pooled and sequenced together in a single run. Barcodes are added during library preparation and can either be:
+    - **Single-indexed:** One index sequence (i7).
+    - **Dual-indexed:** Two index sequences (i7 and i5).
     """
-#### 📝 What is a Barcode? 
+    )
 
-Barcodes (index sequences) allow multiple libraries to be pooled and sequenced together in a single run. Barcodes are added during library preparation and can either be:
-- **Single-indexed:** One index sequence (i7).
-- **Dual-indexed:** Two index sequences (i7 and i5).
-"""
-)
-
-st.markdown(
+    st.markdown(
+        """
+    #### 📝 What is a Barcode orientation? 
     """
-#### 📝 What is a Barcode orientation? 
-"""
-)
+    )
 
-st.markdown("""
-When sequencing a dual-indexed library, there are four main steps:
-
-Read 1 -- **Index 1 Read (i7)** -- **Index 2 Read (i5)** -- Read 2
-""")
-
-col1, col2 = st.columns(2)
-
-with col1:
-    st.markdown("##### The Forward-Strand Workflow")
-    st.image("data/forward_workflow.png", use_container_width=True)
     st.markdown("""
-    Note: In sequencing index 2 forward strand bends over to hybridize to the flow cell through the P5 adapter sequence. The P5 oligo on the flow cell acts as a primer to read the i5 index.
+    When sequencing a dual-indexed library, there are four main steps:
+
+    Read 1 -- **Index 1 Read (i7)** -- **Index 2 Read (i5)** -- Read 2
     """)
 
-with col2:
-    st.markdown("##### The Reverse-Complement Workflow")
-    st.image("data/reverse_workflow.png", use_container_width=True)
-    st.markdown("""
-    Note: In the reverse-complement workflow, the i7 index is read on the forward strand, but the i5 index is read on the complementary strand.
-    """)
+    col1, col2 = st.columns(2)
 
+    with col1:
+        st.markdown("##### The Forward-Strand Workflow")
+        st.image("data/forward_workflow.png", use_container_width=True)
+        st.markdown("""
+        Note: In sequencing index 2 forward strand bends over to hybridize to the flow cell through the P5 adapter sequence. The P5 oligo on the flow cell acts as a primer to read the i5 index.
+        """)
 
-st.markdown(
+    with col2:
+        st.markdown("##### The Reverse-Complement Workflow")
+        st.image("data/reverse_workflow.png", use_container_width=True)
+        st.markdown("""
+        Note: In the reverse-complement workflow, the i7 index is read on the forward strand, but the i5 index is read on the complementary strand.
+        """)
+
+    st.markdown(
+        """
+    #### 📝 Which Orientation to Use?
+
+    **Depending on the sequencer being used, we will require the i5 indexes in your sample sheet to be in either the forward or reverse-complement orientation.**
+
+    > - **MiSeq**: the MiSeq uses a forward-strand workflow, and requires the i5 indexes to be written in the **forward orientation**.
+    > - **NovaSeq X Plus**: the NovaSeq X Plus uses a reverse-complement workflow, however, it requires the i5 indexes in the **forward orientation** because the software will automatically reverse-complement the i5 indexes.
+    > - **NovaSeq 6000**: the NovaSeq 6000 uses a reverse-complement workflow, and requires the i5 indexes to be written in the **reverse-complement** orientation.
+    > - **NextSeq 2000**: the NextSeq 2000 uses a reverse-complement workflow, however, it requires the i5 indexes in the **forward orientation** because the software will automatically reverse-complement the i5 indexes.
+    > - **NextSeq 500**: the NextSeq 500 uses a reverse-complement workflow, and requires the i5 indexes to be written in the **reverse-complement** orientation.
+
     """
-#### 📝 Which Orientation to Use?
+    )
 
-**Depending on the sequencer being used, we will require the i5 indexes in your sample sheet to be in either the forward or reverse-complement orientation.**
 
-> - **MiSeq**: the MiSeq uses a forward-strand workflow, and requires the i5 indexes to be written in the **forward orientation**.
-> - **NovaSeq X Plus**: the NovaSeq X Plus uses a reverse-complement workflow, however, it requires the i5 indexes in the **forward orientation** because the software will automatically reverse-complement the i5 indexes.
-> - **NovaSeq 6000**: the NovaSeq 6000 uses a reverse-complement workflow, and requires the i5 indexes to be written in the **reverse-complement** orientation.
-> - **NextSeq 2000**: the NextSeq 2000 uses a reverse-complement workflow, however, it requires the i5 indexes in the **forward orientation** because the software will automatically reverse-complement the i5 indexes.
-> - **NextSeq 500**: the NextSeq 500 uses a reverse-complement workflow, and requires the i5 indexes to be written in the **reverse-complement** orientation.
-
-"""
-)
+## common setting start
 
 
 # Load whitelist from the barcode TSV
@@ -70,6 +73,19 @@ st.markdown(
 def load_whitelist(file_path):
     df = pd.read_csv(file_path, sep="\t")
     df["Paired"] = df["Paired"].astype(bool)
+    # if there the indexName columns is not empty but the i7Name / i5Name is empty, fill the i7Name / i5Name with indexName+i7/i5
+    df["i7Name"] = df.apply(
+        lambda x: x["IndexName"] + "-i7"
+        if pd.notna(x["IndexName"]) and pd.isna(x["i7Name"])
+        else x["i7Name"],
+        axis=1,
+    )
+    df["i5Name"] = df.apply(
+        lambda x: x["IndexName"] + "-i5"
+        if pd.notna(x["IndexName"]) and pd.isna(x["i5Name"])
+        else x["i5Name"],
+        axis=1,
+    )
     return df
 
 
@@ -82,6 +98,15 @@ def reverse_complement(seq):
 whitelist_path = "data/barcode.tsv"
 whitelist_df = load_whitelist(whitelist_path)
 
+# Determine kit types based on the Paired column and presence of i7Seq and i5Seq
+kit_types = {
+    "separate": whitelist_df[
+        (whitelist_df["i7Seq"].isna() | whitelist_df["i5Seq"].isna())
+    ]["KitName"].unique(),
+    "combined": whitelist_df[
+        (whitelist_df["i7Seq"].notna()) & (whitelist_df["i5Seq"].notna())
+    ]["KitName"].unique(),
+}
 
 # Map barcode pairs to their corresponding kits and indices, including unpaired combinations
 kit_info = {}
@@ -187,30 +212,149 @@ plotly_color_map = {
 
 fill_i5 = {"Reverse": "CGAGATCT", "Forward": "TCTTTCCC"}
 
+## common setting end
 
-st.header("🔧 Barcode Validation", divider="rainbow")
-st.markdown(
-    """
-**Enter your i7 and i5 barcode sequences below for validation.**
-The tool will check the barcodes against a whitelist of commercial kits and indices.
 
-> *Status Descriptions*
-> - **Valid:** Barcode matches a known combination in the whitelist.
-> - **Invalid:** Barcode doesn't match the whitelist.
-> - **Warning (i5-reverse):** i5 sequence was reverse-complemented to match a known whitelist sequence.
-> - **Warning (single i7, i5 auto filled):** i5 sequence was auto-filled to the selected platform.
-> - **[Duplicate]:** Duplicate barcode sequences in the input.
-"""
-)
+with st.expander("🔧 Barcode Generator", expanded=False):
+    # Select sequencing platform
+    st.header("🔧 Barcode Generator", divider="rainbow")
 
-# Initialize the input DataFrame
-df_input = pd.DataFrame(
-    [["", "", "", None]], columns=["Sample", "i7Seq", "i5Seq", "Data"]
-)
+    platform = st.radio(
+        "1.Choose your sequencing platform:",
+        options=list(platform_config.keys()),
+        index=list(platform_config.keys()).index("NovaSeq X Plus"),
+        horizontal=True,
+    )
 
-df_results = pd.DataFrame(
-    columns=["Sample", "i7Seq", "i5Seq", "Kit-Index", "Status", "Data"]
-)
+    workflow = platform_config[platform]["workflow"]
+    i5_orientation = platform_config[platform]["i5_orientation"]
+
+    # Create two columns for kit type and kit name selection
+    col1, col2 = st.columns(2)
+
+    # Select kit type in the first column
+    with col1:
+        selected_kit_type = st.selectbox(
+            "2.Select Kit Type", options=list(kit_types.keys())
+        )
+
+    # Select kit name based on selected kit type in the second column
+    with col2:
+        selected_kit_name = st.selectbox(
+            "3.Select Kit Name", options=kit_types[selected_kit_type]
+        )
+
+    kit_df = whitelist_df[whitelist_df["KitName"] == selected_kit_name]
+
+    # Update options for i7 and i5 based on selected KitName
+    index_options = kit_df["IndexName"].dropna().unique()
+    i7_options = kit_df["i7Name"].dropna().unique()
+    i5_options = kit_df["i5Name"].dropna().unique()
+
+    if selected_kit_type == "separate":
+        # Initialize the input DataFrame with an additional column for small RNA
+        df_input = pd.DataFrame(columns=["i7Name", "i5Name", "is_small_rna"])
+        # Editable data editor for user input with selectbox columns and a checkbox
+        df_input = st.data_editor(
+            df_input,
+            num_rows="dynamic",
+            column_config={
+                "i7Name": st.column_config.SelectboxColumn(
+                    label="i7 Name", options=i7_options, required=True
+                ),
+                "i5Name": st.column_config.SelectboxColumn(
+                    label="i5 Name", options=i5_options, required=False
+                ),
+                "is_small_rna": st.column_config.CheckboxColumn(
+                    label="Small RNA i5?", help="Check if this is a small RNA library"
+                ),
+            },
+            use_container_width=True,
+            hide_index=True,
+        )
+    else:
+        df_input = pd.DataFrame(columns=["IndexName", "i7Name", "i5Name"])
+        df_input = st.data_editor(
+            df_input,
+            num_rows="dynamic",
+            column_config={
+                "IndexName": st.column_config.SelectboxColumn(
+                    label="Index Name", options=index_options, required=True
+                ),
+                "i7Name": st.column_config.SelectboxColumn(
+                    label="i7 Name", options=i7_options, required=False
+                ),
+                "i5Name": st.column_config.SelectboxColumn(
+                    label="i5 Name", options=i5_options, required=False
+                ),
+            },
+            use_container_width=True,
+            hide_index=True,
+        )
+
+    # Function to auto-fill i5 sequence if not provided or if small RNA
+    def auto_fill_i5(workflow, is_small_rna):
+        if is_small_rna:
+            return "GGGGGGGG" if workflow == "Forward" else "CCCCCCCC"
+        return fill_i5[workflow]
+
+    # Generate i7 and i5 sequences based on user selection
+    def generate_sequences(df_input):
+        generated_rows = []
+
+        for _, row in df_input.iterrows():
+            index_name = row.get("IndexName", "")
+            i7_name = row.get("i7Name", "")
+            i5_name = row.get("i5Name", "")
+            if i7_name is None:
+                i7_name = ""
+            if i5_name is None:
+                i5_name = ""
+            if index_name != "" and i7_name == "":
+                i7_name = kit_df.loc[
+                    kit_df["IndexName"] == index_name, "i7Name"
+                ].values[0]
+            if index_name != "" and i5_name == "":
+                i5_name = kit_df.loc[
+                    kit_df["IndexName"] == index_name, "i5Name"
+                ].values[0]
+            is_small_rna = row.get("is_small_rna", False)
+
+            # Find sequences based on names
+            i7_seq = kit_df.loc[kit_df["i7Name"] == i7_name, "i7Seq"].values
+
+            i5_seq = kit_df.loc[kit_df["i5Name"] == i5_name, "i5Seq"].values
+
+            # Auto-fill i5 sequence if not provided or if small RNA
+            if i5_name == "" or i5_seq.size == 0 or is_small_rna:
+                i5_seq = auto_fill_i5(workflow, is_small_rna)
+            else:
+                i5_seq = i5_seq[0]
+
+            # Determine i5 sequence orientation
+            if i5_orientation == "Reverse":
+                i5_seq = reverse_complement(i5_seq)
+
+            generated_rows.append(
+                {
+                    "KitName": selected_kit_name,
+                    "indexName": index_name,
+                    "i7Name": i7_name,
+                    "i5Name": i5_name,
+                    "i7Seq": i7_seq[0] if i7_seq.size > 0 else "",
+                    "i5Seq": i5_seq,
+                }
+            )
+
+        return pd.DataFrame(generated_rows)
+
+    # Generate sequences and display results
+    if not df_input.empty:
+        df_results = generate_sequences(df_input)
+        st.subheader("Generated Barcode Sequences")
+        st.dataframe(df_results, use_container_width=True)
+    else:
+        st.info("Please select i7 and i5 names to generate sequences.")
 
 
 def validate_barcodes():
@@ -462,61 +606,85 @@ def highlight_status(row):
     return [style] * ncols
 
 
-# Select sequencing platform using radio buttons with NovaSeq X Plus as default
-st.markdown("- Select Sequencing Platform")
-platform = st.radio(
-    "Choose your sequencing platform:",
-    options=list(platform_config.keys()),
-    index=list(platform_config.keys()).index("NovaSeq X Plus"),
-    horizontal=True,
-    on_change=validate_barcodes,
-)
-
-workflow = platform_config[platform]["workflow"]
-i5_orientation = platform_config[platform]["i5_orientation"]
-color_map = platform_config[platform]["color_map"]
-
-# Editable data editor for user input
-df_input = st.data_editor(
-    df_input,
-    num_rows="dynamic",
-    column_config={
-        "Sample": "Sample Name",
-        "i7Seq": "i7 Sequence*",
-        "i5Seq": "i5 Sequence*",
-        "Data": "Data (M reads)",
-    },
-    use_container_width=True,
-    hide_index=True,  # Hide the index column
-    on_change=validate_barcodes,
-)
-
-
-# Validate and display results
-if (
-    not df_input.empty
-    and not df_input.fillna("")
-    .apply(lambda x: x.str.strip().eq("").all(), axis=1)
-    .all()
-):
-    df_results = validate_barcodes()
-    st.subheader("🔧 Orientation and duplication check")
-    # reset index of number start from 1 to row number + ":" + Sample name
-    df_styled = (
-        df_results.rename(columns={"i7Seq": "i7 Sequence", "i5Seq": "i5 Sequence"})
-        .assign(Sample=lambda x: (x.index + 1).astype(str) + ": " + x["Sample"])
-        .set_index("Sample")
-        .drop(columns=["Data"])
-        .style.apply(highlight_status, axis=1)
+with st.expander("🔧 Barcode Validation", expanded=True):
+    # Initialize the input DataFrame
+    df_input = pd.DataFrame(
+        [["", "", "", None]], columns=["Sample", "i7Seq", "i5Seq", "Data"]
     )
-    st.dataframe(df_styled, use_container_width=True)
 
-    st.subheader("🔧 Sequencing color diversity check")
+    df_results = pd.DataFrame(
+        columns=["Sample", "i7Seq", "i5Seq", "Kit-Index", "Status", "Data"]
+    )
+
+    st.header("🔧 Barcode Validation", divider="rainbow")
     st.markdown(
         """
-    > Two-channel chemistry requires two dyes and two images to encode data for the four bases. The NovaSeq X Series and NextSeq 1000/2000 use one image from the **green** channel and one image from the **blue** channel. Other two-channel systems use one image from the **green** channel and one image from the **red** channel. Intensities extracted from an image and compared to another image result in four distinct populations, each corresponding to a base. Base calling determines the population that each cluster belongs to.
+    **Enter your i7 and i5 barcode sequences below for validation.**
+    The tool will check the barcodes against a whitelist of commercial kits and indices.
+
+    > *Status Descriptions*
+    > - **Valid:** Barcode matches a known combination in the whitelist.
+    > - **Invalid:** Barcode doesn't match the whitelist.
+    > - **Warning (i5-reverse):** i5 sequence was reverse-complemented to match a known whitelist sequence.
+    > - **Warning (single i7, i5 auto filled):** i5 sequence was auto-filled to the selected platform.
+    > - **[Duplicate]:** Duplicate barcode sequences in the input.
     """
     )
-    plot_base_composition(df_results)
-else:
-    st.info("Please enter i7+i5(forward) barcode sequences to validate.")
+
+    # Select sequencing platform using radio buttons with NovaSeq X Plus as default
+    st.markdown("- Select Sequencing Platform")
+    platform = st.radio(
+        "Choose your sequencing platform:",
+        options=list(platform_config.keys()),
+        index=list(platform_config.keys()).index("NovaSeq X Plus"),
+        horizontal=True,
+        on_change=validate_barcodes,
+    )
+
+    workflow = platform_config[platform]["workflow"]
+    i5_orientation = platform_config[platform]["i5_orientation"]
+    color_map = platform_config[platform]["color_map"]
+
+    # Editable data editor for user input
+    df_input = st.data_editor(
+        df_input,
+        num_rows="dynamic",
+        column_config={
+            "Sample": "Sample Name",
+            "i7Seq": "i7 Sequence*",
+            "i5Seq": "i5 Sequence*",
+            "Data": "Data (M reads)",
+        },
+        use_container_width=True,
+        hide_index=True,  # Hide the index column
+        on_change=validate_barcodes,
+    )
+
+    # Validate and display results
+    if (
+        not df_input.empty
+        and not df_input.fillna("")
+        .apply(lambda x: x.str.strip().eq("").all(), axis=1)
+        .all()
+    ):
+        df_results = validate_barcodes()
+        st.subheader("🔧 Orientation and duplication check")
+        # reset index of number start from 1 to row number + ":" + Sample name
+        df_styled = (
+            df_results.rename(columns={"i7Seq": "i7 Sequence", "i5Seq": "i5 Sequence"})
+            .assign(Sample=lambda x: (x.index + 1).astype(str) + ": " + x["Sample"])
+            .set_index("Sample")
+            .drop(columns=["Data"])
+            .style.apply(highlight_status, axis=1)
+        )
+        st.dataframe(df_styled, use_container_width=True)
+
+        st.subheader("🔧 Sequencing color diversity check")
+        st.markdown(
+            """
+        > Two-channel chemistry requires two dyes and two images to encode data for the four bases. The NovaSeq X Series and NextSeq 1000/2000 use one image from the **green** channel and one image from the **blue** channel. Other two-channel systems use one image from the **green** channel and one image from the **red** channel. Intensities extracted from an image and compared to another image result in four distinct populations, each corresponding to a base. Base calling determines the population that each cluster belongs to.
+        """
+        )
+        plot_base_composition(df_results)
+    else:
+        st.info("Please enter i7+i5(forward) barcode sequences to validate.")

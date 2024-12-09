@@ -49,3 +49,7 @@ st.markdown(
     © 2024 Tools for Wet-Lab | Built by Chang Ye at the University of Chicago
     """
 )
+
+st.snow()
+# st.balloons()
+
