@@ -76,13 +76,13 @@ def load_whitelist(file_path):
     # if there the indexName columns is not empty but the i7Name / i5Name is empty, fill the i7Name / i5Name with indexName+i7/i5
     df["i7Name"] = df.apply(
         lambda x: x["IndexName"] + "-i7"
-        if pd.notna(x["IndexName"]) and pd.isna(x["i7Name"])
+        if pd.notna(x["IndexName"]) and pd.isna(x["i7Name"]) and x["Paired"]
         else x["i7Name"],
         axis=1,
     )
     df["i5Name"] = df.apply(
         lambda x: x["IndexName"] + "-i5"
-        if pd.notna(x["IndexName"]) and pd.isna(x["i5Name"])
+        if pd.notna(x["IndexName"]) and pd.isna(x["i5Name"]) and x["Paired"]
         else x["i5Name"],
         axis=1,
     )
