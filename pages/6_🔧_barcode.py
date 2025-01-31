@@ -295,7 +295,7 @@ with st.expander("🔧 Barcode Generator", expanded=False):
     # Function to auto-fill i5 sequence if not provided or if small RNA
     def auto_fill_i5(workflow, is_small_rna):
         if is_small_rna:
-            return "GGGGGGGG" if workflow == "Forward" else "CCCCCCCC"
+            return "GGGGGGGG" if workflow == "Forward" else "GTTCAGAG"
         return fill_i5[workflow]
 
     # Generate i7 and i5 sequences based on user selection
