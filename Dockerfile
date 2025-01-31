@@ -28,8 +28,7 @@ WORKDIR $APP_HOME
 COPY . ./
 
 # Install project dependencies using Poetry
-RUN poetry config virtualenvs.create false \
-  && poetry install --no-dev --no-interaction --no-ansi
+RUN poetry config virtualenvs.create false && poetry install --no-interaction --no-ansi
 
 # Expose the port the app runs on
 EXPOSE 8501
