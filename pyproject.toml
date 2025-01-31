@@ -1,5 +1,5 @@
 [tool.poetry]
-name = "reportqc"
+name = "labkit"
 version = "0.0.1"
 description = ""
 authors = ["Chang Ye <yech1990@gmail.com>"]
