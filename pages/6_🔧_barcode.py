@@ -210,7 +210,11 @@ plotly_color_map = {
     "redorange": "#FF9D98",
 }
 
-fill_i5 = {"Reverse": "CGAGATCT", "Forward": "TCTTTCCC"}
+fill_i5 = {
+    # is small RNA or not
+    "Reverse": {False: "CGAGATCT", True: "GGGGGGGG"},
+    "Forward": {False: "TCTTTCCC", True: "GTTCAGAG"},
+}
 
 ## common setting end
 
@@ -294,10 +298,7 @@ with st.expander("🔧 Barcode Generator", expanded=False):
 
     # Function to auto-fill i5 sequence if not provided or if small RNA
     def auto_fill_i5(workflow, is_small_rna):
-        if is_small_rna:
-            return "GTTCAGAG" if workflow == "Forward" else "GGGGGGGG"
-
-        return fill_i5[workflow]
+        return fill_i5[workflow][is_small_rna]
 
     # Generate i7 and i5 sequences based on user selection
     def generate_sequences(df_input):
@@ -356,6 +357,9 @@ with st.expander("🔧 Barcode Generator", expanded=False):
         st.dataframe(df_results, use_container_width=True)
     else:
         st.info("Please select i7 and i5 names to generate sequences.")
+
+
+# code for Barcode Validation (Begin from here)
 
 
 def validate_barcodes():
@@ -417,7 +421,7 @@ def validate_barcodes():
 
         if not empty_i7 and empty_i5:
             # Fill in missing i5 based on the selected platform orientation
-            i5 = fill_i5[workflow]
+            i5 = fill_i5[workflow][False]
             i5_autofilled = True
             # if len(i7) == 6, loop of all (i7, None) item in kit_info, whose kitname contains NEB
             # and use the first 6 letter match of (i7[:6], None) match, then update the i7 into full 8 letter i7
@@ -459,12 +463,21 @@ def validate_barcodes():
                 else:
                     kit_name_i5 = "Unknown"
                 kit_index_names = f"{kit_name_i7} + {kit_name_i5}"
-            elif valid_i7 and (empty_i5 or i5 == fill_i5[workflow]):
+            elif valid_i7 and (
+                empty_i5
+                or i5 == fill_i5[workflow][False]
+                or i5 == fill_i5[workflow][True]
+            ):
                 kit_name_i7 = kit_info.get((i7, None), "Unknown")
                 if i5_autofilled:
-                    status = "Warning (single i7, i5 auto filled)"
+                    status = "Warning (Single i7, i5 auto filled)"
                 else:
-                    status = "Valid (Single i7)"
+                    if i5 == fill_i5[workflow][True]:
+                        status = "Warning (Single i7, i5 already filled with small RNA)"
+                    elif i5 == fill_i5[workflow][False]:
+                        status = "Warning (Single i7, i5 already filled)"
+                    else:
+                        status = "Invalid"
                 kit_index_names = f"{kit_name_i7} (single-end)"
             else:
                 status = "Invalid"
